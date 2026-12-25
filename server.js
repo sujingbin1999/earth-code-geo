@@ -15,6 +15,14 @@ const PUBLIC = path.join(ROOT, 'public');
 const DATA = process.env.GEO_DATA_DIR ? path.resolve(process.env.GEO_DATA_DIR) : path.join(ROOT, 'data');
 const PORT = Number(process.env.PORT) || 8310;
 const HOST = process.env.HOST || '0.0.0.0';
+/* 在线演示免登录开关：仅当启动参数带 DEMO_MODE=1 时开启；
+   GitHub 源码默认不带，保持名单制登录（真实课堂不受影响）。 */
+const DEMO_MODE = /^(1|true|yes)$/i.test(process.env.DEMO_MODE || '');
+function demoAccount() {
+  const e = ROSTER.entries().next().value;
+  return e ? { sid: String(e[0]), name: e[1] && e[1].name } : null;
+}
+
 
 // ---------- 数据加载 ----------
 const bank = JSON.parse(fs.readFileSync(path.join(DATA, 'bank.json'), 'utf8'));
@@ -417,7 +425,7 @@ async function handleApi(req, res, p, u) {
   }
 
   if (p === '/api/health') {
-    return json(res, 200, { ok: true, questions: ALLQ.length, subjectives: ALLS.length, lessons: bbgLessons.length, papers: ALLP.length, roster: ROSTER.size, rosterExample: ROSTER_SOURCE === ROSTER_EXAMPLE });
+    return json(res, 200, { ok: true, questions: ALLQ.length, subjectives: ALLS.length, lessons: bbgLessons.length, papers: ALLP.length, roster: ROSTER.size, rosterExample: ROSTER_SOURCE === ROSTER_EXAMPLE, demo: DEMO_MODE, demoAccount: DEMO_MODE ? demoAccount() : null });
   }
 
   // ---- 以下需要登录 ----

@@ -872,4 +872,14 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
-route();
+/* 在线演示模式：自动用示例账号登录，点开即用（源码默认关闭，需 DEMO_MODE=1 启动） */
+(async function () {
+  try {
+    const h = await fetch('/api/health').then((r) => r.json());
+    if (h && h.demo && h.demoAccount) {
+      await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ sid: h.demoAccount.sid, name: h.demoAccount.name }) });
+      S.me = null; await loadMe();
+    }
+  } catch (e) { /* 演示登录失败则回退到正常登录页 */ }
+  route();
+})();
