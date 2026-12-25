@@ -1,0 +1,12 @@
+.git
+.gitignore
+.github
+node_modules
+tmp
+*.log
+.env
+data/users.json
+data/codes.json
+data/progress
+data/private/roster.json
+data/private/roster_extra.json

@@ -1,0 +1,26 @@
+{
+  "name": "earth-code-geo",
+  "version": "1.0.0",
+  "private": false,
+  "description": "地球密码 · 高中地理一轮复习与考前特训：36 课时精讲 · 621 道选择 + 80 道综合（258 小问）· 9 套浙江选考真题 · FSRS 间隔复习 · 薄弱专题诊断",
+  "main": "server.js",
+  "license": "MIT",
+  "keywords": [
+    "geography",
+    "education",
+    "gaokao",
+    "spaced-repetition",
+    "srs",
+    "formative-assessment",
+    "nodejs"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/verify_earthcode.js",
+    "codes": "node scripts/gen_codes.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {}
+}

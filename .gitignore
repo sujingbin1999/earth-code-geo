@@ -1,0 +1,24 @@
+# 依赖与运行时
+node_modules/
+npm-debug.log*
+
+# 运行时数据（绝不入库）
+data/users.json
+data/codes.json
+data/progress/
+data/roster.json
+data/roster_extra.json
+tmp/
+*.log
+
+# 隐私：真实名单
+data/private/*
+!data/private/roster.example.json
+
+# 环境变量与编辑器
+.env
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

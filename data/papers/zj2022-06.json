@@ -1,0 +1,922 @@
+{
+ "key": "zj2022-06",
+ "title": "2022年6月浙江选考",
+ "date": "2022-06",
+ "choice": [
+  {
+   "no": 1,
+   "stem": "下列四幅照片，属于此次拍摄的是",
+   "options": [
+    "①",
+    "②",
+    "③",
+    "④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [
+    "/img/exams/zj2022-06/01.png"
+   ],
+   "tables": [],
+   "group": 1,
+   "material": [
+    {
+     "type": "text",
+     "text": "近年来，全球冰川消融日益严重，我国某中学地理研学小组成员跟随科学家在青藏高原某地利用无人机研究冰川消融，并拍摄了冰川消融后的地貌照片。完成1、2题。"
+    }
+   ]
+  },
+  {
+   "no": 2,
+   "stem": "在用无人机研究冰川消融的过程中，可以",
+   "options": [
+    "利用GPS模拟冰川移动",
+    "利用RS监测冰川面积变化",
+    "运用GIS测定冰面温度",
+    "运用VR获取冰川厚度信息"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 1,
+   "material": [
+    {
+     "type": "text",
+     "text": "近年来，全球冰川消融日益严重，我国某中学地理研学小组成员跟随科学家在青藏高原某地利用无人机研究冰川消融，并拍摄了冰川消融后的地貌照片。完成1、2题。"
+    }
+   ]
+  },
+  {
+   "no": 3,
+   "stem": "洋流",
+   "options": [
+    "①②均是暖流",
+    "①②均是寒流",
+    "①是寒流，②是暖流",
+    "①是暖流，②是寒流"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 2,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为世界局部区域洋流分布示意图。完成3、4题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/02.png"
+    },
+    {
+     "type": "text",
+     "text": "第3、4题图"
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "stem": "受图示洋流影响",
+   "options": [
+    "甲海域存在大型渔场",
+    "乙群岛出现荒漠景观",
+    "丙沿岸冬季降温明显",
+    "丁海域地热资源丰富"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 2,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为世界局部区域洋流分布示意图。完成3、4题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/02.png"
+    },
+    {
+     "type": "text",
+     "text": "第3、4题图"
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "stem": "图中可能找到化石的是",
+   "options": [
+    "①",
+    "②",
+    "③",
+    "④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 3,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为某地地质剖面图。完成5、6题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/03.png"
+    },
+    {
+     "type": "text",
+     "text": "第5、6题图"
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "stem": "图中甲处",
+   "options": [
+    "岩层受挤压形成向斜构造",
+    "受断层影响下陷形成谷地",
+    "因岩浆活动地表出露喷出岩",
+    "因外力作用地下埋藏变质岩"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 3,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为某地地质剖面图。完成5、6题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/03.png"
+    },
+    {
+     "type": "text",
+     "text": "第5、6题图"
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "stem": "长三角城市群流入人口主要来源于我国四大地区中的",
+   "options": [
+    "东部地区",
+    "中部地区",
+    "西部地区",
+    "东北地区"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 4,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为2017年长三角城市群流入人口的主要来源分布图，图中线条宽度与流入人口占比相关，线条越宽占比越高。完成7、8题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/04.png"
+    },
+    {
+     "type": "text",
+     "text": "第7、8题图"
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "stem": "甲省人口流人长三角城市群主要考虑 ①工资水平②空间距离 ③土地价格④环境质量",
+   "options": [
+    "①②",
+    "②③",
+    "③④",
+    "①④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 4,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为2017年长三角城市群流入人口的主要来源分布图，图中线条宽度与流入人口占比相关，线条越宽占比越高。完成7、8题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/04.png"
+    },
+    {
+     "type": "text",
+     "text": "第7、8题图"
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "stem": "与污水处理厂相比，该人工湿地系统可以",
+   "options": [
+    "降低污水处理成本",
+    "减少土地占用面积",
+    "不受季节变化影响",
+    "加快污水处理速度"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 5,
+   "material": [
+    {
+     "type": "text",
+     "text": "人工湿地是建立在生态学基础上，主要利用微生物、植物等对污水进行自然净化的处理技术。下图为某人工湿地处理微污染水的流程图。完成9、10题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/05.png"
+    },
+    {
+     "type": "text",
+     "text": "第9、10题图"
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "stem": "在湿地保护生态修复中，较为合理的途径是",
+   "options": [
+    "引进外来物种，扩大滩涂种植",
+    "河道种植芦苇，修复水生植物",
+    "增加水域面积，扩大养殖规模",
+    "河道整治清淤，清除全部河滩"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 5,
+   "material": [
+    {
+     "type": "text",
+     "text": "人工湿地是建立在生态学基础上，主要利用微生物、植物等对污水进行自然净化的处理技术。下图为某人工湿地处理微污染水的流程图。完成9、10题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/05.png"
+    },
+    {
+     "type": "text",
+     "text": "第9、10题图"
+    }
+   ]
+  },
+  {
+   "no": 11,
+   "stem": "图中海沟的成因是",
+   "options": [
+    "欧亚板块张裂",
+    "美洲板块抬升",
+    "太平洋板块张裂",
+    "太平洋板块俯冲"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 6,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为世界局部图。完成11、12题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/06.png"
+    },
+    {
+     "type": "text",
+     "text": "第11、12题图"
+    }
+   ]
+  },
+  {
+   "no": 12,
+   "stem": "与海沟相伴的宏观地形有 ①海岭 ②裂谷 ③山脉 ④岛弧",
+   "options": [
+    "①②",
+    "②③",
+    "③④",
+    "①④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 6,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为世界局部图。完成11、12题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/06.png"
+    },
+    {
+     "type": "text",
+     "text": "第11、12题图"
+    }
+   ]
+  },
+  {
+   "no": 13,
+   "stem": "影响该项目布局的主导因素是",
+   "options": [
+    "原料",
+    "交通",
+    "市场",
+    "劳动力"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 7,
+   "material": [
+    {
+     "type": "text",
+     "text": "将养殖场废弃物和农田秸秆等处理生成甲烷，并通过内燃发电机组进行发电，是生物质天然气利用的重要方式，既可发电还为农田提供优质肥料。下图为该项目实施示意图。完成13、14题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/07.png"
+    },
+    {
+     "type": "text",
+     "text": "第13、14题图"
+    }
+   ]
+  },
+  {
+   "no": 14,
+   "stem": "处理后的沼渣、沼液施用于农田，会",
+   "options": [
+    "减少土壤有机碳含量",
+    "减弱土壤通气性",
+    "改变土壤养分循环状况",
+    "降低土壤微生物活性"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 7,
+   "material": [
+    {
+     "type": "text",
+     "text": "将养殖场废弃物和农田秸秆等处理生成甲烷，并通过内燃发电机组进行发电，是生物质天然气利用的重要方式，既可发电还为农田提供优质肥料。下图为该项目实施示意图。完成13、14题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/07.png"
+    },
+    {
+     "type": "text",
+     "text": "第13、14题图"
+    }
+   ]
+  },
+  {
+   "no": 15,
+   "stem": "图示①②③④自然带分布体现的地域",
+   "options": [
+    "垂直分异规律",
+    "地方性分异规律",
+    "纬度地带分异规律",
+    "干湿度地带分异规律"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 8,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为世界某区城陆地自然带分布示意图。完成15、16题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/08.png"
+    },
+    {
+     "type": "text",
+     "text": "第15、16题图"
+    }
+   ]
+  },
+  {
+   "no": 16,
+   "stem": "图中温带落叶阔叶林带的分布深入内陆，其影响因素是",
+   "options": [
+    "纬度洋流",
+    "地形洋流",
+    "纬度大气环流",
+    "地形大气环流"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 8,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为世界某区城陆地自然带分布示意图。完成15、16题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/08.png"
+    },
+    {
+     "type": "text",
+     "text": "第15、16题图"
+    }
+   ]
+  },
+  {
+   "no": 17,
+   "stem": "该轨道交通市郊线辐射的街道中",
+   "options": [
+    "核心区沿线街道的人口增长速度放缓",
+    "边缘区沿线街道人口分布差异性增大",
+    "边缘区各街道人口向市郊线沿线集聚",
+    "接近市郊线终点的区域人口规模扩大"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 9,
+   "material": [
+    {
+     "type": "text",
+     "text": "我国某都市西南轨道交通市郊线（从街道1到街道7）周边用地开发较晚，目前主要以居住用地和部分教育及工业用地为主。下图为轨道交通运行初期和运行五年后沿线街道人口规模分布图。完成17、18题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/09.png"
+    },
+    {
+     "type": "text",
+     "text": "第17、18题图"
+    }
+   ]
+  },
+  {
+   "no": 18,
+   "stem": "该轨道交通市郊线开通对边缘区整体的影响是",
+   "options": [
+    "就业空间集中现象减弱",
+    "行政服务功能变化显著",
+    "购物空间集中现象增强",
+    "居住用地空间更加集中"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 9,
+   "material": [
+    {
+     "type": "text",
+     "text": "我国某都市西南轨道交通市郊线（从街道1到街道7）周边用地开发较晚，目前主要以居住用地和部分教育及工业用地为主。下图为轨道交通运行初期和运行五年后沿线街道人口规模分布图。完成17、18题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/09.png"
+    },
+    {
+     "type": "text",
+     "text": "第17、18题图"
+    }
+   ]
+  },
+  {
+   "no": 19,
+   "stem": "符合“昼变短，夜比昼长”条件的时段是",
+   "options": [
+    "甲至乙",
+    "乙至丙",
+    "丙至丁",
+    "丁至戊"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 10,
+   "material": [
+    {
+     "type": "text",
+     "text": "我国某中学生在学校附近通过天文观测，绘制出北极星光线与正午太阳光线之间夹角α的年变化曲线，下图为该曲线示意图。完成19、20题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/10.png"
+    },
+    {
+     "type": "text",
+     "text": "第19、20题图"
+    }
+   ]
+  },
+  {
+   "no": 20,
+   "stem": "丙日，对应的北极星光线和正午太阳光线位置关系正确的是",
+   "options": [
+    "①",
+    "②",
+    "③",
+    "④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [
+    "/img/exams/zj2022-06/11.png"
+   ],
+   "tables": [],
+   "group": 10,
+   "material": [
+    {
+     "type": "text",
+     "text": "我国某中学生在学校附近通过天文观测，绘制出北极星光线与正午太阳光线之间夹角α的年变化曲线，下图为该曲线示意图。完成19、20题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/10.png"
+    },
+    {
+     "type": "text",
+     "text": "第19、20题图"
+    }
+   ]
+  },
+  {
+   "no": 21,
+   "stem": "我国农业现代化建设过程中，投入减少较明显的是",
+   "options": [
+    "耕地",
+    "资金",
+    "技术",
+    "劳动"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 11,
+   "material": [
+    {
+     "type": "text",
+     "text": "近年来，我国以现代农业产业园为载体，推动农业现代化建设。现代农业产业园是在规模化种养基础上，通过“生产+加工+科技”，聚集现代生产要素，创新体制机制，是地理界限明确、建设水平较高的现代农业发展平台。完成21、22题。"
+    }
+   ]
+  },
+  {
+   "no": 22,
+   "stem": "建设现代农业产业园可提高 ①土地产出率②产业集群化水平 ③农业收入比重④种植结构多元化水平",
+   "options": [
+    "①②",
+    "②③",
+    "③④",
+    "①④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 11,
+   "material": [
+    {
+     "type": "text",
+     "text": "近年来，我国以现代农业产业园为载体，推动农业现代化建设。现代农业产业园是在规模化种养基础上，通过“生产+加工+科技”，聚集现代生产要素，创新体制机制，是地理界限明确、建设水平较高的现代农业发展平台。完成21、22题。"
+    }
+   ]
+  },
+  {
+   "no": 23,
+   "stem": "图中，相对于荒漠",
+   "options": [
+    "河岸林地地下水含盐量低",
+    "耕地地下水埋藏较深",
+    "河岸林地地表水下渗较少",
+    "耕地地表水蒸发量小"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [],
+   "tables": [],
+   "group": 12,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为塔里木河下游某地部分地理要素剖面示意图。该地的地下水主要靠地表径流补给。完成第23题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/12.png"
+    },
+    {
+     "type": "text",
+     "text": "第23题图"
+    }
+   ]
+  },
+  {
+   "no": 24,
+   "stem": "能正确反映上图平均纬向风速随高度分布的地点位于",
+   "options": [
+    "春季的低纬度",
+    "夏季的中纬度",
+    "秋季的中纬度",
+    "冬季的高纬度"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [
+    "/img/exams/zj2022-06/14.png"
+   ],
+   "tables": [],
+   "group": 13,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为北半球某地某季节平均纬向风随高度分布图，甲、乙丙为该地三个不同高程面。完成24、25题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/13.png"
+    },
+    {
+     "type": "text",
+     "text": "第24、25题图"
+    }
+   ]
+  },
+  {
+   "no": 25,
+   "stem": "最接近该地甲、乙、丙三个高程面上风向、风速的是",
+   "options": [
+    "①",
+    "②",
+    "③",
+    "④"
+   ],
+   "optionImages": [],
+   "answer": null,
+   "analysis": null,
+   "images": [
+    "/img/exams/zj2022-06/15.png"
+   ],
+   "tables": [],
+   "group": 13,
+   "material": [
+    {
+     "type": "text",
+     "text": "下图为北半球某地某季节平均纬向风随高度分布图，甲、乙丙为该地三个不同高程面。完成24、25题。"
+    },
+    {
+     "type": "img",
+     "src": "/img/exams/zj2022-06/13.png"
+    },
+    {
+     "type": "text",
+     "text": "第24、25题图"
+    }
+   ]
+  }
+ ],
+ "subjective": [
+  {
+   "no": 26,
+   "head": "阅读材料，完成下列问题。(10分)",
+   "material": [
+    {
+     "type": "text",
+     "text": "材料一图1为中南半岛所在国家耕地面积占国土面积比重图。"
+    },
+    {
+     "type": "text",
+     "text": "第26题图1"
+    },
+    {
+     "type": "text",
+     "text": "材料二图2为中南半岛主要稻米生产国2001~2020年稻米产量和单产年均变化统计图。"
+    },
+    {
+     "type": "text",
+     "text": "第26题图2"
+    }
+   ],
+   "images": [
+    "/img/exams/zj2022-06/16.png",
+    "/img/exams/zj2022-06/17.png"
+   ],
+   "tables": [],
+   "subs": [
+    {
+     "no": 1,
+     "stem": "中南半岛所在国家中耕地面积占国土面积比重最高的是，简述其主要自然原因(3分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 2,
+     "stem": "2001~2020年，图2中国家稻米产量的变化趋势是，简析其原因。(3分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 3,
+     "stem": "从耕地资源的角度，说明图2中国家稻米生产对确保我国粮食安全的启示。(4分)",
+     "answer": null,
+     "analysis": null
+    }
+   ],
+   "answerRaw": null
+  },
+  {
+   "no": 27,
+   "head": "阅读材料，完成下列问题。(10分)",
+   "material": [
+    {
+     "type": "text",
+     "text": "第27题图1"
+    },
+    {
+     "type": "text",
+     "text": "材料一每年的5月中下旬至6月上旬，黄淮地区经常会出现一种高温、低湿并伴有一定风速的干热风灾害天气。这种天气一般是在当地受东移的高压控制，近地面吹西南风时发生。干热风天气出现时间较短。图1为皖、苏两省年平均干热风日数分布图。图2为图1中宿州的气温曲线和降水柱状图。"
+    },
+    {
+     "type": "text",
+     "text": "第27题图2"
+    },
+    {
+     "type": "text",
+     "text": "材料二冬小麦喜温、喜凉、耐早，生长期怕湿涝。4 - 6月是黄淮地区冬小麦的拔节至成熟时期，需水量较大，期间常通干热风灾害天气，农民曾用大水漫灌方民进行防治，但带来许多问题。"
+    }
+   ],
+   "images": [
+    "/img/exams/zj2022-06/18.png",
+    "/img/exams/zj2022-06/19.png"
+   ],
+   "tables": [],
+   "subs": [
+    {
+     "no": 1,
+     "stem": "皖、苏两省干热风灾害的空间分布特点是 、。(2分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 2,
+     "stem": "从天气角度，分析黄淮地区5至6月干热风灾害形成的原因。(4分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 3,
+     "stem": "指出用大水漫灌方式防治干热风灾害可能带来的不利影响。(4分)",
+     "answer": null,
+     "analysis": null
+    }
+   ],
+   "answerRaw": null
+  },
+  {
+   "no": 28,
+   "head": "阅读材料，完成下列问题。(12分)",
+   "material": [
+    {
+     "type": "text",
+     "text": "第28题图"
+    },
+    {
+     "type": "text",
+     "text": "材料一下图为哈萨克斯坦略图。"
+    },
+    {
+     "type": "text",
+     "text": "材料二近年来，在“一带一路”倡议促进下，哈萨克斯坦吸引大量外资，推动工业化、城市化发展。该国主要工业部门包括采矿、石化、冶金和能源等，其中采矿业是支柱产业。该国以矿产品出口为主，市场主要集中于周边国家。"
+    }
+   ],
+   "images": [
+    "/img/exams/zj2022-06/20.png"
+   ],
+   "tables": [],
+   "subs": [
+    {
+     "no": 1,
+     "stem": "该国石油资源主要分布在 ,水资源是制约该地区石油开采利用的主要因素，简述该地区水资源缺乏的自然原因。(4分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 2,
+     "stem": "从运输成本角度，简析该国出口市场集中于周边国家的主要原因。(4分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 3,
+     "stem": "有观点认为，该国工业化对推动城市化作用有限，从工业结构角度分析其原因。(4分)",
+     "answer": null,
+     "analysis": null
+    }
+   ],
+   "answerRaw": null
+  },
+  {
+   "no": 29,
+   "head": "阅读材料，完成下列问题。(13分)",
+   "material": [
+    {
+     "type": "text",
+     "text": "材料一南方电网由广东等五省区电网构成，并与港澳电网相连，大规模的西电东送是区域资源优化配置的必然要求。广东电网的调峰任务主要由西部送电承担，省内的火电、燃机采取昼启夜停的方式参与调峰，其承担的调峰量在电力负荷高峰季节较为明显。从调峰、调频、电网安全稳定性及经济运行要求来看，广东建设适当的抽水蓄能电站是必要的。"
+    },
+    {
+     "type": "text",
+     "text": "第29题图"
+    },
+    {
+     "type": "text",
+     "text": "材料二下图为南方电网电力资源分布略图。下表为广东电网主要机组各类特性指标表。"
+    },
+    {
+     "type": "text",
+     "text": "第29题表"
+    }
+   ],
+   "images": [
+    "/img/exams/zj2022-06/21.png",
+    "/img/exams/zj2022-06/22.png"
+   ],
+   "tables": [],
+   "subs": [
+    {
+     "no": 1,
+     "stem": "说出南方电网电力资源东西互补性强的主要原因。(3分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 2,
+     "stem": "根据表中信息，指出广东电网建设适当的抽水蓄能电站的合理性。(4分)",
+     "answer": null,
+     "analysis": null
+    },
+    {
+     "no": 3,
+     "stem": "分析广东建设抽水蓄能电站对“西电东送”输电效益的有利影响。(6分)",
+     "answer": null,
+     "analysis": null
+    }
+   ],
+   "answerRaw": null
+  }
+ ]
+}
