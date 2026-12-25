@@ -351,7 +351,12 @@ def parse_exercise(items, key, paper_title, topic_default, source, start_no=1, s
                 q['subs'] = []
                 q['head'] = stem
             if group_material:
-                q['material'] = [dict(x) for x in group_material]
+                gm_text = ' '.join(x.get('text', '') for x in group_material if x.get('type') == 'text')
+                rng = re.search(r'(?:完成|回答|解答)\s*(\d{1,2})\s*[～~至—\-、,，]\s*(\d{1,2})\s*题', gm_text)
+                if not rng or (int(rng.group(1)) <= no <= int(rng.group(2))):
+                    q['material'] = [dict(x) for x in group_material]
+                else:
+                    group_material = None
             cur = q
             pending.append(q)
             expected += 1
