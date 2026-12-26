@@ -8,6 +8,9 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const ERR_TAGS = ['概念不清', '图表判读', '区域定位', '因果链条', '审题偏差', '计算失误', '时间不够', '粗心'];
 
 const S = { me: null, meta: null, lessons: null, lesson: null, topicData: null, report: null, adaptWhy: null };
+/* 访客令牌只存页面内存变量（刷新页面即重新申请、进度清零）；专业版令牌存 localStorage 供换机/刷新恢复 */
+const AUTH = { token: null, demo: false };
+const PRO_TOKEN_KEY = 'JW_PRO_TOKEN';
 const T = { mode: null, items: [], idx: 0, sel: {}, res: {}, conf: true, qStart: 0, startAt: 0, submitted: false, timer: null, examResult: null, topic: null, label: '', back: '#/', backLabel: '返回', lessonId: null, subj: null, paper: null, minutes: 40, examMs: 0 };
 
 function saveT() {
@@ -33,7 +36,9 @@ function toast(msg) {
 }
 
 async function api(path, opts) {
-  const r = await fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' }, opts || {}));
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, (opts && opts.headers) || {});
+  if (AUTH.token) headers['x-auth-token'] = AUTH.token;
+  const r = await fetch(path, Object.assign({}, opts || {}, { headers, credentials: 'same-origin' }));
   let j;
   try { j = await r.json(); } catch { j = { ok: false, error: '网络异常，请稍后重试' }; }
   if (!r.ok || j.ok === false) {
@@ -142,12 +147,46 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---------------- 顶栏 ---------------- */
+async function startGuestSession() {
+  try { sessionStorage.removeItem('jw_train'); } catch (e) {}
+  T.items = []; T.sel = {}; T.res = {}; T.submitted = false; T.examResult = null; T.idx = 0;
+  const g = await api('/api/auth/guest', { method: 'POST', body: '{}' });
+  AUTH.token = g.token;
+  S.me = null; S.meta = null;
+  await loadMe();
+}
+function paintBanner() {
+  const b = $('#proBanner'); if (!b) return;
+  if (!S.me) { b.style.display = 'none'; return; }
+  b.style.display = 'flex';
+  if (S.me.plan === 'guest') {
+    b.className = 'pro-banner guest';
+    b.innerHTML = '<span><b>免费体验模式</b> · 全部功能已开放，但进度不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><a href="#/plan">开通进度保存</a>';
+  } else if (S.me.plan === 'pro') {
+    const until = S.me.user.planUntil ? new Date(S.me.user.planUntil).toLocaleDateString('zh-CN') : '';
+    b.className = 'pro-banner pro';
+    b.innerHTML = '<span><b>专业版</b> · 学习进度已自动保存到云端' + (until ? '（有效期至 ' + until + '）' : '') + '，换设备输入激活码即可找回。</span><a href="#/plan">管理专业版</a>';
+  } else {
+    b.style.display = 'none';
+  }
+}
 function paintWho() {
   const w = $('#who');
-  if (!S.me) { w.innerHTML = ''; return; }
-  const p = S.me.plan === 'pro' ? '<span class="pill">专业版</span>' : '<span class="pill">免费版</span>';
-  w.innerHTML = '<span>' + esc(S.me.user.name) + (S.me.user.cls ? ' · ' + esc(S.me.user.cls) : '') + '</span>' + p + '<button id="logoutBtn">退出</button>';
-  $('#logoutBtn').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); S.me = null; location.hash = '#/auth'; route(); };
+  if (!S.me) { w.innerHTML = ''; paintBanner(); return; }
+  if (S.me.plan === 'guest') {
+    w.innerHTML = '<span>体验访客</span><span class="pill">体验版</span><button id="logoutBtn" title="重新开始（清空本次进度）">重开</button>';
+    $('#logoutBtn').onclick = async () => { await startGuestSession(); location.hash = '#/'; route(); toast('已重新开始，本次体验进度从零计'); };
+  } else {
+    const p = S.me.plan === 'pro' ? '<span class="pill">专业版</span>' : '<span class="pill">免费版</span>';
+    w.innerHTML = '<span>' + esc(S.me.user.name) + (S.me.user.cls && S.me.plan === 'pro' ? '' : (S.me.user.cls ? ' · ' + esc(S.me.user.cls) : '')) + '</span>' + p + '<button id="logoutBtn">退出</button>';
+    $('#logoutBtn').onclick = async () => {
+      try { await api('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      localStorage.removeItem(PRO_TOKEN_KEY); AUTH.token = null; S.me = null;
+      if (AUTH.demo) { await startGuestSession(); location.hash = '#/'; route(); }
+      else { location.hash = '#/auth'; route(); }
+    };
+  }
+  paintBanner();
 }
 function paintNav(k) { $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === k)); }
 
@@ -230,9 +269,9 @@ async function renderHome() {
     '<p class="sub">每一段都不超过 20 分钟：先补一个课时，再混合练 8 题，最后用一套限时卷验收。' +
     (me.streak > 0 ? ' 已连续学习 <b>' + me.streak + '</b> 天。' : '') + '</p>' +
     '<div class="card hero" style="margin-top:14px">' +
-    ringHTML(me.plan === 'pro' ? 100 : pct, (me.plan === 'pro' ? me.today.count : me.today.count + '/' + me.limits.daily), '', '') +
+    ringHTML(me.plan === 'pro' ? 100 : pct, (me.plan === 'pro' ? me.today.count : (me.plan === 'guest' ? me.today.count + ' 题' : me.today.count + '/' + me.limits.daily)), '', '') +
     '<div style="flex:1 1 240px"><b style="font-size:16px">今日已练 ' + me.today.count + ' 题</b>' +
-    '<p class="sub" style="margin:4px 0 0">' + (me.plan === 'pro' ? '专业版不限量' : (left > 0 ? '还剩 ' + left + ' 题额度' : '免费版今日题量已用完')) +
+    '<p class="sub" style="margin:4px 0 0">' + (me.plan === 'guest' ? '体验模式不限量（进度不保存）' : (me.plan === 'pro' ? '专业版不限量' : (left > 0 ? '还剩 ' + left + ' 题额度' : '免费版今日题量已用完'))) +
     ' · 累计练习 ' + me.answered + ' 题 · 学习 ' + me.days + ' 天 · 连续 ' + me.streak + ' 天</p>' +
     '<div class="stage">' +
     '<div class="sg"><small>课时掌握</small><b>' + mastered + ' / ' + total + '</b><div class="bar ok"><i style="width:' + (total ? Math.round(mastered / total * 100) : 0) + '%"></i></div></div>' +
@@ -808,29 +847,73 @@ async function renderReport() {
     '<div class="card flat"><p class="sub" style="margin:0">读法：<b>秒错多</b> → 多半是概念不清或审题偏差；<b>超时做错多</b> → 知识链没接上，回到课时学案补链条；<b>蒙对多</b> → 记忆不稳定，靠回炉把稳定度拉上去。</p></div>';
 }
 
-/* ---------------- 订阅 ---------------- */
+/* ---------------- 专业版（云端保存进度） ---------------- */
 async function renderPlan() {
   paintNav('plan');
   const me = await loadMe();
+  let info = {};
+  try { info = await api('/api/pro/info'); } catch (e) {}
   const isPro = me.plan === 'pro';
   const until = me.user.planUntil ? new Date(me.user.planUntil).toLocaleDateString('zh-CN') : '';
-  view().innerHTML = '<h1>订阅</h1><p class="sub">当前：' + (isPro ? '专业版（有效期至 ' + until + '）' : '免费版') + '</p>' +
-    '<div class="card"><table class="cmp"><tr><th>功能</th><th class="c">免费版</th><th class="c">专业版</th></tr>' +
-    '<tr><td>每日练习题量</td><td class="c">12 题</td><td class="c">不限</td></tr>' +
-    '<tr><td>可学课时 / 专题</td><td class="c">T1–T3 范围内</td><td class="c">全部 36 课时 · 11 专题</td></tr>' +
-    '<tr><td>综合题踩点</td><td class="c">1 小问/天</td><td class="c">不限</td></tr>' +
-    '<tr><td>限时套卷</td><td class="c">2 套（2022年6月选考 + 真题专练13）</td><td class="c">全部 23 套</td></tr>' +
-    '<tr><td>自适应练习 / 间隔重复回炉</td><td class="c">✓</td><td class="c">✓</td></tr>' +
-    '<tr><td>诊断报告</td><td class="c">✓</td><td class="c">✓</td></tr></table></div>' +
-    (isPro ? '<div class="card flat">已开通专业版，到期日 ' + until + '。</div>' :
-      '<div class="card"><h2>用激活码开通</h2><p class="sub">学生自助订阅当前通过激活码发放（线上支付渠道待接入）。</p>' +
-      '<div class="field"><label>激活码</label><input id="codeInput" placeholder="JW-XXXX-XXXX" style="text-transform:uppercase"></div>' +
-      '<div class="err-msg" id="codeErr"></div><button class="btn" id="redeemBtn">开通专业版</button></div>') +
-    '<div class="card flat"><p class="sub" style="margin:0">说明：免费版已可完整体验「课时精学 → 自适应练习 → 诊断」的闭环；专业版解锁全部课时、专题与真题卷。</p></div>';
-  if ($('#redeemBtn')) $('#redeemBtn').onclick = async () => {
+  if (isPro) {
+    view().innerHTML = '<h1>专业版</h1><p class="sub">当前状态：<b style="color:#16a34a">已开通专业版</b>（有效期至 ' + esc(until) + '），所有学习进度自动保存到云端。</p>' +
+      '<div class="card"><h2>跨设备找回进度</h2><p class="sub">换电脑或换手机时，在另一台设备打开本站的「专业版」页，输入你的同一个激活码即可恢复全部云端进度。请务必保存好激活码。</p></div>' +
+      '<div class="card"><h2>续期</h2><p class="sub">输入新的激活码，有效期将在当前基础上累加。</p>' +
+      '<div class="field"><label>新激活码</label><input id="renewInput" placeholder="JW-XXXX-XXXX" style="text-transform:uppercase"></div>' +
+      '<div class="err-msg" id="codeErr"></div><button class="btn" id="renewBtn">立即续期</button></div>' +
+      '<div class="card flat"><button class="btn ghost" id="backGuestBtn">退出当前专业版（切换到免费体验）</button> <span class="sub">退出后云端进度不会丢失</span></div>';
+    $('#renewBtn').onclick = async () => {
+      try {
+        const r = await api('/api/redeem', { method: 'POST', body: JSON.stringify({ code: $('#renewInput').value }) });
+        toast(r.message || '续期成功'); await loadMe(); renderPlan();
+      } catch (e) { $('#codeErr').textContent = e.message; }
+    };
+    $('#backGuestBtn').onclick = async () => {
+      localStorage.removeItem(PRO_TOKEN_KEY); AUTH.token = null;
+      try { await api('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      if (AUTH.demo) { await startGuestSession(); location.hash = '#/'; route(); }
+      else { S.me = null; location.hash = '#/auth'; route(); }
+    };
+    return;
+  }
+  const isGuestMode = me.plan === 'guest';
+  const cmpRows = isGuestMode
+    ? '<tr><td>全部课时（36 课时）/ 专题（11 个）</td><td class="c">✓ 全部开放</td><td class="c">✓ 全部开放</td></tr>' +
+      '<tr><td>每日题量 / 综合题踩点</td><td class="c">不限</td><td class="c">不限</td></tr>' +
+      '<tr><td>限时套卷（59 套真题与模块卷）</td><td class="c">✓ 全部可练</td><td class="c">✓ 全部可练</td></tr>' +
+      '<tr><td>自适应练习 / 间隔重复 / 诊断报告</td><td class="c">✓</td><td class="c">✓</td></tr>' +
+      '<tr><td><b>进度是否保存</b></td><td class="c" style="color:#b45309"><b>不保存</b>（刷新/关闭即清零）</td><td class="c" style="color:#16a34a"><b>云端长期保存</b></td></tr>' +
+      '<tr><td><b>换手机 / 换电脑继续学</b></td><td class="c">✗ 不支持</td><td class="c">✓ 输入激活码即可找回</td></tr>' +
+      '<tr><td><b>费用</b></td><td class="c">¥0</td><td class="c"><b>' + esc(info.price || '29 元 / 180 天') + '</b></td></tr>'
+    : '<tr><td>每日练习题量</td><td class="c">12 题</td><td class="c">不限</td></tr><tr><td>可学课时 / 专题</td><td class="c">T1–T3 范围内</td><td class="c">全部 36 课时 · 11 专题</td></tr><tr><td>可练试卷</td><td class="c">2 套</td><td class="c">全部 59 套</td></tr>';
+  const contactLine = info.contact
+    ? '<p style="font-size:14px;margin:6px 0">微信号 / 联系方式：<b>' + esc(info.contact) + '</b></p>'
+    : '';
+  view().innerHTML = '<h1>专业版 · 云端保存进度</h1><p class="sub">当前：' + (isGuestMode ? '免费体验模式（功能全开，进度不保存）' : '免费版') + '</p>' +
+    '<div class="card"><table class="cmp"><tr><th>权益</th><th class="c">' + (isGuestMode ? '免费体验版' : '免费版') + '</th><th class="c">专业版</th></tr>' + cmpRows + '</table></div>' +
+    '<div class="card"><h2>开通方式（微信付款领激活码）</h2>' +
+      '<div class="pay-grid">' +
+        '<div><div class="qr-box"><div id="payQrWrap"><img src="' + esc(info.payQr || '/pay/pay_qr.png') + '" alt="微信收款码" onerror="this.style.display=\'none\';document.getElementById(\'payMiss\').style.display=\'block\'"><div class="qr-miss" id="payMiss" style="display:none">收款码暂未上传<br>请将收款码图片放到 public/pay/pay_qr.png</div></div></div>' +
+        contactLine +
+        '<p class="sub" style="margin:4px 0">① 微信扫码支付 <b>' + esc(info.price || '29 元 / 180 天') + '</b>（可备注“地球密码”）<br>② 添加老师微信发送付款截图，领取你的专属激活码<br>③ 在右侧输入激活码，立即开通云端进度保存</p></div>' +
+        '<div><div class="field"><label>输入专业版激活码（开通 / 找回进度通用）</label><input id="codeInput" placeholder="JW-XXXX-XXXX" style="text-transform:uppercase;font-size:16px;letter-spacing:1px"></div>' +
+        '<div class="err-msg" id="codeErr"></div>' +
+        '<button class="btn" id="redeemBtn" style="width:100%">开通 / 找回专业版</button>' +
+        '<p class="sub" style="margin-top:12px">• <b>第一次输入</b>：开通新的专业版档案，有效期开始计算，<b>本次尚未保存的做题进度也会一并带入云端</b>。<br>• <b>以后再次输入</b>：无论在电脑还是手机，直接恢复该激活码对应的云端进度。<br>• 请妥善保存激活码，它就是你的进度钥匙。</p></div>' +
+      '</div></div>';
+  $('#redeemBtn').onclick = async () => {
+    const code = $('#codeInput').value.trim().toUpperCase();
+    if (!code) { $('#codeErr').textContent = '请输入激活码'; return; }
     try {
-      const r = await api('/api/redeem', { method: 'POST', body: JSON.stringify({ code: $('#codeInput').value }) });
-      toast(r.message); await loadMe(); renderPlan();
+      $('#codeErr').textContent = '';
+      const r = await api('/api/pro/login', { method: 'POST', body: JSON.stringify({ code }) });
+      AUTH.token = r.token;
+      try { localStorage.setItem(PRO_TOKEN_KEY, r.token); } catch (e) {}
+      toast(r.message || '已开通专业版');
+      S.me = null; S.meta = null; T.items = [];
+      await loadMe();
+      location.hash = '#/';
+      route();
     } catch (e) { $('#codeErr').textContent = e.message; }
   };
 }
@@ -866,20 +949,32 @@ async function route() {
     if (p0 === 'auth') return renderAuth();
     return renderHome();
   } catch (e) {
-    if (e.status === 401) { S.me = null; return renderAuth(); }
+    if (e.status === 401) {
+      if (AUTH.demo) {
+        try { await startGuestSession(); } catch (e2) { S.me = null; return renderAuth(); }
+        return route();
+      }
+      S.me = null; return renderAuth();
+    }
     view().innerHTML = '<div class="card"><h2>出错了</h2><p class="sub">' + esc(e.message) + '</p><p><a class="btn sm ghost" href="#/">回首页</a></p></div>';
   }
 }
 
 window.addEventListener('hashchange', route);
-/* 在线演示模式：自动用示例账号登录，点开即用（源码默认关闭，需 DEMO_MODE=1 启动） */
+/* 在线演示模式：优先恢复本机专业版令牌；否则以免登录访客进入（全功能开放，刷新即清零进度）。源码默认关闭。 */
 (async function () {
   try {
     const h = await fetch('/api/health').then((r) => r.json());
-    if (h && h.demo && h.demoAccount) {
-      await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ sid: h.demoAccount.sid, name: h.demoAccount.name }) });
-      S.me = null; await loadMe();
+    if (h && h.demo) {
+      AUTH.demo = true;
+      const savedPro = localStorage.getItem(PRO_TOKEN_KEY);
+      if (savedPro) {
+        AUTH.token = savedPro;
+        try { await loadMe(); if (S.me.plan !== 'pro') throw new Error('not pro'); }
+        catch (e) { localStorage.removeItem(PRO_TOKEN_KEY); AUTH.token = null; S.me = null; }
+      }
+      if (!S.me) await startGuestSession();
     }
-  } catch (e) { /* 演示登录失败则回退到正常登录页 */ }
+  } catch (e) { /* 演示自动进入失败则回退到正常登录页 */ }
   route();
 })();

@@ -358,3 +358,15 @@ table.cmp td.c{text-align:center}
   .lp{font-size:15px;line-height:1.8}
   .lgrid{grid-template-columns:1fr}
 }
+
+/* 专业版 · 云端进度保存横幅与收款卡片 */
+.pro-banner{margin:10px auto 0;max-width:1100px;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.pro-banner.guest{background:#fff8e6;border:1px solid #f5d98b;color:#7a5200}
+.pro-banner.pro{background:#ecfdf3;border:1px solid #a8e6bf;color:#1d6b3a}
+.pro-banner a{display:inline-block;padding:4px 12px;border-radius:7px;background:#d97706;color:#fff;text-decoration:none;font-weight:600;white-space:nowrap}
+.pro-banner.pro a{background:#16a34a}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.pay-grid{grid-template-columns:1fr}}
+.qr-box{border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;text-align:center;padding:14px;margin-bottom:10px}
+.qr-box img{max-width:210px;width:100%;height:auto;display:block;margin:0 auto 8px}
+.qr-box .qr-miss{font-size:12px;color:#94a3b8;padding:28px 8px}

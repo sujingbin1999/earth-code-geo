@@ -16,7 +16,8 @@
   ],
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/verify_earthcode.js",
+    "test": "node scripts/verify_earthcode.js && node scripts/verify_pro_mode.js",
+    "test:pro": "node scripts/verify_pro_mode.js",
     "codes": "node scripts/gen_codes.js"
   },
   "engines": {

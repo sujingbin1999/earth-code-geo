@@ -18,6 +18,15 @@ const HOST = process.env.HOST || '0.0.0.0';
 /* 在线演示免登录开关：仅当启动参数带 DEMO_MODE=1 时开启；
    GitHub 源码默认不带，保持名单制登录（真实课堂不受影响）。 */
 const DEMO_MODE = /^(1|true|yes)$/i.test(process.env.DEMO_MODE || '');
+/* 专业版说明（价格与联系方式可用环境变量覆盖；收款码图片放到 public/pay/ 下） */
+const PRO_INFO = {
+  price: process.env.PRO_PRICE || '29 元 / 180 天',
+  contact: process.env.PRO_CONTACT || '',
+  payQr: '/pay/pay_qr.png',
+  contactQr: '/pay/contact_qr.png',
+};
+/* 专业版管理密钥：仅用于在线生成激活码 / 查询 / 导出导入备份（默认未设置则不开放） */
+const ADMIN_KEY = String(process.env.ADMIN_KEY || '').trim();
 function demoAccount() {
   const e = ROSTER.entries().next().value;
   return e ? { sid: String(e[0]), name: e[1] && e[1].name } : null;
@@ -136,13 +145,38 @@ function today() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+/* 在线体验（访客）进度：只保存在服务端内存 Map，绝不写入磁盘/SQLite；前端凭证仅存页面内存，刷新即清零 */
+const GUEST_USERS = new Map(); // guestUid -> user
+const GUEST_PROG = new Map();  // guestUid -> prog
+const GUEST_TOUCH = new Map(); // guestUid -> lastActiveMs
+function isGuestUid(uid) { return typeof uid === 'string' && uid.indexOf('g_') === 0; }
+setInterval(() => {
+  const cutoff = Date.now() - 3 * 3600000;
+  for (const [uid, t] of GUEST_TOUCH) {
+    if (t < cutoff) { GUEST_TOUCH.delete(uid); GUEST_PROG.delete(uid); GUEST_USERS.delete(uid); }
+  }
+  if (GUEST_PROG.size > 3000) {
+    const keys = Array.from(GUEST_PROG.keys()).slice(0, GUEST_PROG.size - 3000);
+    keys.forEach((k) => { GUEST_PROG.delete(k); GUEST_USERS.delete(k); GUEST_TOUCH.delete(k); });
+  }
+}, 600000).unref();
+
+function baseProg() {
+  return { q: {}, subs: {}, day: { date: today(), count: 0, subj: 0 }, log: [], exam: {}, lessons: {} };
+}
 function loadProg(uid) {
+  if (isGuestUid(uid)) {
+    GUEST_TOUCH.set(uid, Date.now());
+    if (!GUEST_PROG.has(uid)) GUEST_PROG.set(uid, baseProg());
+    return GUEST_PROG.get(uid);
+  }
   const f = path.join(PROG_DIR, uid + '.json');
-  const base = { q: {}, subs: {}, day: { date: today(), count: 0, subj: 0 }, log: [], exam: {}, lessons: {} };
+  const base = baseProg();
   if (!fs.existsSync(f)) return base;
   try { return Object.assign(base, JSON.parse(fs.readFileSync(f, 'utf8'))); } catch { return base; }
 }
 function saveProg(uid, prog) {
+  if (isGuestUid(uid)) { GUEST_PROG.set(uid, prog); GUEST_TOUCH.set(uid, Date.now()); return; }
   fs.writeFileSync(path.join(PROG_DIR, uid + '.json'), JSON.stringify(prog));
 }
 
@@ -228,6 +262,9 @@ function splitPoints(answer) {
 // ---------- 会话 ----------
 const sessions = new Map(); // sid -> uid
 function uidFromReq(req) {
+  /* 优先使用前端显式携带的 x-auth-token（访客或专业版令牌），避免被浏览器里残留的共享 cookie 串号 */
+  const h = String(req.headers['x-auth-token'] || '').trim();
+  if (h) return sessions.get(h) || null;
   const ck = req.headers.cookie || '';
   const m = ck.match(/(?:^|;\s*)sid=([a-f0-9]{24,})/);
   if (!m) return null;
@@ -375,7 +412,53 @@ function recommendPaper(prog, nextLesson) {
 }
 
 function pubUser(u) {
-  return { id: u.id, sid: u.sid || u.id, name: u.name, cls: u.cls || '', plan: u.plan, planUntil: u.planUntil || 0, createdAt: u.createdAt };
+  return { id: u.id, sid: u.sid || u.id, name: u.name, cls: u.cls || '', plan: u.plan, planUntil: u.planUntil || 0, createdAt: u.createdAt, guest: !!u.guest };
+}
+function newToken() { return crypto.randomBytes(20).toString('hex'); }
+function proUidForCode(code) { return 'pro_' + crypto.createHash('sha256').update('jw-code:' + code).digest('hex').slice(0, 12); }
+/* 用激活码开通（首次）或找回（再次输入）专业版档案。返回 { status, body } */
+function loginWithProCode(rawCode, fromUid) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  const codes = loadCodes();
+  const c = codes[code];
+  if (!c) return { status: 404, body: { ok: false, error: '激活码无效，请核对后重试' } };
+  const days = Number(c.days) || 180;
+  let uid = c.usedBy || null;
+  let firstActivate = false;
+  const users = loadUsers();
+  if (uid) {
+    const u = users.find((x) => x.id === uid);
+    if (!u) { uid = null; } // 档案丢失时允许凭码重建（罕见兜底）
+  }
+  if (!uid) {
+    firstActivate = true;
+    uid = proUidForCode(code);
+    const planUntil = Date.now() + days * 86400000;
+    let user = users.find((x) => x.id === uid);
+    if (!user) {
+      user = { id: uid, sid: uid, name: '专业版学员', cls: '云端存档', plan: 'pro', planUntil, createdAt: Date.now(), viaCode: true };
+      users.push(user);
+    } else {
+      user.plan = 'pro';
+      user.planUntil = Math.max(Date.now(), user.planUntil || 0) + days * 86400000;
+    }
+    saveUsers(users);
+    c.usedBy = uid; c.usedAt = c.usedAt || Date.now();
+    saveCodes(codes);
+    /* 若当前是访客会话且内存里已有本次做题进度，首次开通时迁移到专业版云端档案 */
+    if (isGuestUid(fromUid) && GUEST_PROG.has(fromUid)) {
+      saveProg(uid, GUEST_PROG.get(fromUid));
+    }
+    uid = user.id;
+  }
+  const user = users.find((x) => x.id === uid);
+  if (!user) return { status: 500, body: { ok: false, error: '专业版档案读取失败' } };
+  if (user.planUntil && user.planUntil < Date.now()) {
+    return { status: 403, body: { ok: false, error: '该专业版档案已到期（到期日 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）。如需继续使用，请联系老师续期。' } };
+  }
+  const tok = newToken();
+  sessions.set(tok, user.id);
+  return { status: 200, body: { ok: true, token: tok, firstActivate, message: firstActivate ? '已开通专业版 ' + days + ' 天，云端进度已开始保存' : '已找回你的专业版进度（有效期至 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）', user: pubUser(user), plan: 'pro', planUntil: user.planUntil } };
 }
 
 // ---------- 路由 ----------
@@ -416,6 +499,87 @@ async function handleApi(req, res, p, u) {
     return json(res, 200, { ok: true, user: pubUser(user) });
   }
 
+  /* 专业版公开信息（价格、收款码位置、联系方式） */
+  if (p === '/api/pro/info' && method === 'GET') {
+    return json(res, 200, { ok: true, demo: DEMO_MODE, price: PRO_INFO.price, contact: PRO_INFO.contact, payQr: PRO_INFO.payQr, contactQr: PRO_INFO.contactQr });
+  }
+
+  /* 在线演示访客：免登录、全功能开放，进度仅存内存（前端仅存页面内存，刷新即清零） */
+  if (p === '/api/auth/guest' && method === 'POST') {
+    if (!DEMO_MODE) return json(res, 403, { ok: false, error: '访客体验仅在在线演示模式下开放' });
+    const id = 'g_' + crypto.randomBytes(8).toString('hex');
+    const user = { id, sid: id, name: '体验访客', cls: '在线体验', plan: 'free', planUntil: 0, createdAt: Date.now(), guest: true };
+    GUEST_USERS.set(id, user);
+    GUEST_TOUCH.set(id, Date.now());
+    GUEST_PROG.set(id, baseProg());
+    const tok = newToken();
+    sessions.set(tok, id);
+    return json(res, 200, { ok: true, token: tok, guest: true, user: pubUser(user) });
+  }
+
+  /* 激活码即凭证：首次输入开通云端档案，以后任何设备输入同一码即可找回进度 */
+  if (p === '/api/pro/login' && method === 'POST') {
+    const b = await readBody(req);
+    const r = loginWithProCode(b.code, uidFromReq(req));
+    return json(res, r.status, r.body);
+  }
+
+  /* 教师管理接口：需配置环境变量 ADMIN_KEY，用于在线生成/查询激活码与全量备份专业版数据 */
+  if (p === '/api/admin/pro' && method === 'POST') {
+    if (!ADMIN_KEY || String(req.headers['x-admin-key'] || '') !== ADMIN_KEY) {
+      return json(res, 403, { ok: false, error: '未配置管理密钥或密钥不正确（服务端需设置环境变量 ADMIN_KEY）' });
+    }
+    const b = await readBody(req);
+    if (b.action === 'generate') {
+      const days = Math.min(3650, Math.max(1, Number(b.days) || 180));
+      const count = Math.min(200, Math.max(1, Number(b.count) || 5));
+      const codes = loadCodes();
+      const made = [];
+      for (let i = 0; i < count; i++) {
+        const raw = crypto.randomBytes(4).toString('hex').toUpperCase();
+        const code = 'JW-' + raw.slice(0, 4) + '-' + raw.slice(4, 8);
+        codes[code] = { days, createdAt: Date.now(), usedBy: null, usedAt: null };
+        made.push(code);
+      }
+      saveCodes(codes);
+      return json(res, 200, { ok: true, made, days, total: Object.keys(codes).length });
+    }
+    if (b.action === 'list') {
+      const codes = loadCodes();
+      const users = loadUsers();
+      const list = Object.entries(codes).map(([code, c]) => {
+        const u = users.find((x) => x.id === c.usedBy);
+        return { code, days: c.days, activated: !!c.usedBy, usedAt: c.usedAt || 0, planUntil: u ? u.planUntil || 0 : 0 };
+      });
+      return json(res, 200, { ok: true, total: list.length, list });
+    }
+    if (b.action === 'export') {
+      const codes = loadCodes();
+      const users = loadUsers();
+      const prog = {};
+      if (fs.existsSync(PROG_DIR)) {
+        for (const f of fs.readdirSync(PROG_DIR)) {
+          if (f.endsWith('.json')) { try { prog[f] = JSON.parse(fs.readFileSync(path.join(PROG_DIR, f), 'utf8')); } catch (e) {} }
+        }
+      }
+      return json(res, 200, { ok: true, exportedAt: Date.now(), codes, users, prog });
+    }
+    if (b.action === 'import') {
+      if (!b.data || typeof b.data !== 'object' || !b.data.codes || !b.data.users) return json(res, 400, { ok: false, error: '备份格式不正确' });
+      saveCodes(b.data.codes);
+      saveUsers(b.data.users.users || b.data.users);
+      const ulist = Array.isArray(b.data.users) ? b.data.users : (b.data.users.users || []);
+      saveUsers(ulist);
+      if (b.data.prog && typeof b.data.prog === 'object') {
+        for (const [fn, content] of Object.entries(b.data.prog)) {
+          if (/^pro_[a-f0-9]+\.json$/.test(fn)) fs.writeFileSync(path.join(PROG_DIR, fn), JSON.stringify(content));
+        }
+      }
+      return json(res, 200, { ok: true, message: '专业版备份已恢复' });
+    }
+    return json(res, 400, { ok: false, error: '不支持的 action' });
+  }
+
   if (p === '/api/auth/logout' && method === 'POST') {
     const ck = req.headers.cookie || '';
     const m = ck.match(/sid=([a-f0-9]{24,})/);
@@ -431,11 +595,19 @@ async function handleApi(req, res, p, u) {
   // ---- 以下需要登录 ----
   const uid = uidFromReq(req);
   if (!uid) return json(res, 401, { ok: false, error: '请先登录' });
-  const users = loadUsers();
-  const user = users.find((x) => x.id === uid);
+  let user = null;
+  let users = [];
+  if (isGuestUid(uid)) {
+    user = GUEST_USERS.get(uid) || null;
+  } else {
+    users = loadUsers();
+    user = users.find((x) => x.id === uid) || null;
+  }
   if (!user) return json(res, 401, { ok: false, error: '账号不存在，请重新登录' });
-  const plan = planOf(user);
+  /* 访客（体验模式）：所有功能/课时/试卷全部开放、不限量；但进度不落盘 */
+  const plan = user.guest ? 'pro' : planOf(user);
   const limits = PLANS[plan];
+  const pubPlan = user.guest ? 'guest' : plan;
   const prog = ensureDay(loadProg(uid));
 
   if (p === '/api/me' && method === 'GET') {
@@ -452,7 +624,7 @@ async function handleApi(req, res, p, u) {
     const weakTopic = topics.filter((t) => (!limits.topics || limits.topics.includes(t.code)) && t.attempts > 0).sort((a, b) => (a.mastery || 0) - (b.mastery || 0))[0]
       || topics.filter((t) => !limits.topics || limits.topics.includes(t.code)).sort((a, b) => (a.mastery == null ? -1 : a.mastery) - (b.mastery == null ? -1 : b.mastery))[0] || null;
     return json(res, 200, {
-      ok: true, user: pubUser(user), plan, planName: limits.name,
+      ok: true, user: pubUser(user), plan: pubPlan, planName: user.guest ? '体验版（全功能开放）' : limits.name,
       limits: { daily: limits.dailyQuestions, topics: limits.topics, subjPerDay: limits.subjPerDay, exams: limits.exams },
       today: prog.day, dueTotal, days, streak: streakOf(prog), answered: Object.keys(prog.q).length,
       topics, lessons, nextLesson,
@@ -463,7 +635,7 @@ async function handleApi(req, res, p, u) {
 
   if (p === '/api/meta' && method === 'GET') {
     return json(res, 200, {
-      ok: true, plan,
+      ok: true, plan: pubPlan,
       topics: bank.topics.map((t) => {
         const st = topicStats(prog, t.code);
         return {
@@ -730,11 +902,15 @@ async function handleApi(req, res, p, u) {
   if (p === '/api/redeem' && method === 'POST') {
     const b = await readBody(req);
     const code = String(b.code || '').trim().toUpperCase();
+    if (user.guest) {
+      const r = loginWithProCode(code, uid);
+      return json(res, r.status, r.body);
+    }
     const codes = loadCodes();
     const c = codes[code];
     if (!c) return json(res, 404, { ok: false, error: '激活码无效' });
     if (c.usedBy && c.usedBy !== uid) return json(res, 409, { ok: false, error: '该激活码已被使用' });
-    if (c.usedBy === uid) return json(res, 200, { ok: true, message: '该激活码已绑定到你的账号' });
+    if (c.usedBy === uid) return json(res, 200, { ok: true, message: '该激活码已绑定到你的账号', plan: 'pro', planUntil: user.planUntil });
     c.usedBy = uid; c.usedAt = Date.now();
     saveCodes(codes);
     const days = Number(c.days) || 180;
@@ -742,11 +918,11 @@ async function handleApi(req, res, p, u) {
     user.plan = 'pro';
     user.planUntil = base + days * 86400000;
     saveUsers(users);
-    return json(res, 200, { ok: true, plan: 'pro', planUntil: user.planUntil, days, message: '已开通专业版 ' + days + ' 天' });
+    return json(res, 200, { ok: true, plan: 'pro', planUntil: user.planUntil, days, message: '已续期/开通专业版 ' + days + ' 天' });
   }
 
   if (p === '/api/plan' && method === 'GET') {
-    return json(res, 200, { ok: true, plan, planName: limits.name, planUntil: user.planUntil || 0, limits: PLANS.free, pro: PLANS.pro });
+    return json(res, 200, { ok: true, plan: pubPlan, guest: !!user.guest, planName: user.guest ? '体验版（全功能开放）' : limits.name, planUntil: user.planUntil || 0, limits: PLANS.free, pro: PLANS.pro, price: PRO_INFO.price, payQr: PRO_INFO.payQr, contactQr: PRO_INFO.contactQr, contact: PRO_INFO.contact });
   }
 
   return json(res, 404, { ok: false, error: '接口不存在' });

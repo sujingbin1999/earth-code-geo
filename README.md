@@ -6,7 +6,7 @@
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-3c873a)](https://nodejs.org/)
 [![deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-72%20passed-success)](#测试)
+[![tests](https://img.shields.io/badge/tests-88%20passed-success)](#测试)
 
 一个**零第三方依赖**的 Node.js 小应用：学生用学号 + 姓名登录 → 按「课时精学 / 一轮织网 / 考前特训」三条路径学习 → 每题作答后按 FSRS 简化算法安排下次复习 → 诊断报告定位薄弱专题与错因 → 免费版每日限额，激活码开通专业版。
 
@@ -16,7 +16,7 @@
 
 > **无需安装，点开即玩**：[打开在线演示](https://wbapp-yj8cm5uwwgfq7hwawuuyvw.app.workbuddy.cc/?sharecode=ODBAJLL33J)
 >
-> **免登录，点开即用**：演示版自动以虚拟示例身份（如 `20260101` / `张三`）进入，**不含任何真实学生信息**；在线练习的数据保存在演示环境中，与正式部署互不影响。
+> **免登录，点开即用**：在线演示以独立访客身份免登录进入，**不含任何真实学生信息**。所有课时、专题、试卷与诊断功能全部免费开放；访客进度只存在临时会话中，**刷新或关闭页面即清零、不落盘**。需要长期保存进度与跨设备学习时，在「专业版」页凭激活码开通云端存档。
 >
 > 自己部署时默认仍是「学号 + 姓名」名单制登录；仅在线演示以 `DEMO_MODE=1 node server.js` 启动才开启免登录。
 
@@ -121,6 +121,32 @@ cp data/private/roster.example.json data/private/roster.json
 
 ## 免费版与专业版
 
+### 在线演示模式（`DEMO_MODE=1`）：功能全免费体验，云端保存进度收费
+
+| 权益 | 免费体验版 | 专业版 |
+|---|---|---|
+| 全部 36 课时 / 11 专题 / 59 套试卷 | ✓ 全部开放 | ✓ 全部开放 |
+| 每日题量 / 综合题 / 自适应 / 诊断 | 不限，随便体验 | 不限 |
+| **学习进度保存** | **不保存**（仅存当次会话内存，刷新或关闭页面即清零；绝不写入服务端数据库） | **长期保存在云端**（写入 `data/progress/pro_*.json`） |
+| **换手机 / 换电脑继续学** | 不支持 | 支持：在任意设备输入同一个激活码即可找回云端进度 |
+| 首次开通时带入当前体验进度 | — | 支持（当场开通可把刚才未保存的做题记录一并转入云端） |
+
+**开通流程（收款码 + 人工发码）**：
+1. 把你的微信收款码图片命名为 `public/pay/pay_qr.png`（放置说明见 `public/pay/README.txt`），页面会自动展示；价格与微信号可用环境变量 `PRO_PRICE`（默认 `29 元 / 180 天`）、`PRO_CONTACT` 配置。
+2. 买家微信扫码付款后加你微信领激活码，在「专业版」页输入激活码：首次输入即开通并保存云端进度，之后同一激活码就是找回进度的钥匙（多设备通用）。
+3. **生成激活码的两种方式**：
+   - 本地离线生成（自部署）：`node scripts/gen_codes.js 180 5`（生成 5 个 180 天码到 `data/codes.json`）。
+   - **在线版直接生成（无需重新部署）**：服务端设置环境变量 `ADMIN_KEY` 后，在本机运行通用工具：
+     ```bash
+     export BASE_URL="https://你的在线链接/?sharecode=XXXX" ADMIN_KEY="管理密钥"
+     node scripts/online_codes.js generate 180 10   # 生成 10 个 180 天码
+     node scripts/online_codes.js list              # 查看激活状态
+     node scripts/online_codes.js backup            # 定期下载线上专业版进度与激活码备份到本地
+     ```
+   > 注意：在线托管沙盒在重新部署或重建时，本地落盘文件存在被重置的风险。卖码运营时请养成定期用 `online_codes.js backup` 导出备份到电脑的习惯（数据若意外丢失可用 `restore 备份文件.json` 恢复）。接口为 `POST /api/admin/pro`（请求头 `x-admin-key`，支持 `generate`/`list`/`export`/`import`）。
+
+### 自部署课堂模式（默认，不带 `DEMO_MODE`）：原名单制 + 限额免费版
+
 | 限制 | 免费版 | 专业版 |
 |---|---|---|
 | 每日选择题量 | 12 题 | 不限（999） |
@@ -128,15 +154,8 @@ cp data/private/roster.example.json data/private/roster.json
 | 综合题自评 | 每日 1 小问 | 不限（99） |
 | 可练试卷 | 2 套（`zj2022-06`、`bbg-ZT13`） | 全部 59 套 |
 
-**开通专业版**：在「订阅」页输入激活码。激活码保存在 `data/codes.json`（不入库），生成方式：
-
-```bash
-node scripts/gen_codes.js 180 5     # 生成 5 个 180 天激活码
-```
-
-- 激活码格式 `JW-XXXX-XXXX`，兑换时不区分大小写，一个码只能绑定一个账号；
-- 同一账号重复兑换同一码返回「已绑定」提示，不重复加时长；
-- 有效期从 `max(当前时间, 原到期时间)` 起累加。
+- 名单学生登录后在「专业版」页输入激活码走原 `/api/redeem` 逻辑（`JW-XXXX-XXXX`，一码绑定一个学号账号，重复兑换返回已绑定，有效期从 `max(当前时间, 原到期时间)` 起累加）。
+- 新增接口：`POST /api/auth/guest`（仅 DEMO 模式）、`POST /api/pro/login`（激活码开通/找回，返回独立 token）、`GET /api/pro/info`。
 
 ## 间隔复习与掌握度
 
