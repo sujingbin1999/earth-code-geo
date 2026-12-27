@@ -55,7 +55,7 @@
     <div class="card">
       <h2>激活码管理</h2>
       <div class="row">
-        <div><label>有效天数</label><input id="gDays" type="number" value="180" min="1" max="3650" style="width:110px"></div>
+        <div><label>有效天数（0 = 永久）</label><input id="gDays" type="number" value="0" min="0" max="3650" style="width:110px"></div>
         <div><label>生成数量</label><input id="gCount" type="number" value="5" min="1" max="200" style="width:110px"></div>
         <button id="btnGen">生成新激活码</button>
         <button class="ghost" id="btnList">刷新列表</button>
@@ -87,9 +87,9 @@ function call(body) {
 function loadList() {
   return call({ action: 'list' }).then(function (j) {
     var rows = j.list || [];
-    var html = '<tr><th>激活码</th><th>天数</th><th>状态</th><th>激活时间</th><th>有效期至</th></tr>';
+    var html = '<tr><th>激活码</th><th>有效期</th><th>状态</th><th>激活时间</th><th>有效期至</th></tr>';
     rows.forEach(function (x) {
-      html += '<tr><td style="font-family:ui-monospace,Consolas,monospace">' + esc(x.code) + '</td><td>' + x.days + '</td><td>' + (x.activated ? '<span class="tag">已激活</span>' : '<span class="tag off">未激活</span>') + '</td><td>' + (x.activated ? fmt(x.usedAt) : '—') + '</td><td>' + (x.planUntil ? fmt(x.planUntil).slice(0, 10) : '—') + '</td></tr>';
+      html += '<tr><td style="font-family:ui-monospace,Consolas,monospace">' + esc(x.code) + '</td><td>' + (x.days > 0 ? x.days + ' 天' : '永久') + '</td><td>' + (x.activated ? '<span class="tag">已激活</span>' : '<span class="tag off">未激活</span>') + '</td><td>' + (x.activated ? fmt(x.usedAt) : '—') + '</td><td>' + (x.planUntil ? fmt(x.planUntil).slice(0, 10) : (x.activated ? '永久' : '—')) + '</td></tr>';
     });
     $('#tCodes').innerHTML = html;
   });
@@ -108,7 +108,7 @@ function loadReport() {
       var topics = (r.topics || []).map(function (t) { return '<span class="topic">' + esc(t.name) + ' ' + (t.mastery == null ? '—' : t.mastery + '%') + '</span>'; }).join('');
       html += '<tr>' +
         '<td><b>' + esc(r.name || '专业版学员') + '</b>' + (r.streak >= 2 ? '<div class="mini">🔥 连续 ' + r.streak + ' 天</div>' : '') + '</td>' +
-        '<td>' + fmt(r.createdAt).slice(0, 10) + '<div class="mini">至 ' + (r.planUntil ? fmt(r.planUntil).slice(0, 10) + '（剩 ' + r.daysLeft + ' 天）' : '—') + '</div></td>' +
+        '<td>' + fmt(r.createdAt).slice(0, 10) + '<div class="mini">' + (r.planUntil ? '至 ' + fmt(r.planUntil).slice(0, 10) + '（剩 ' + r.daysLeft + ' 天）' : '永久有效') + '</div></td>' +
         '<td>' + r.answered + ' 题' + (r.accuracy == null ? '' : '<div class="mini">正确率 ' + r.accuracy + '%</div>') + '</td>' +
         '<td>' + r.lessonsViewed + ' / ' + r.lessonsTotal + '</td>' +
         '<td>' + (r.examCount ? r.examCount + ' 次' + (r.examAvg == null ? '' : '<div class="mini">均分 ' + r.examAvg + '%</div>') : '—') + '</td>' +

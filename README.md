@@ -132,14 +132,14 @@ cp data/private/roster.example.json data/private/roster.json
 | 首次开通时带入当前体验进度 | — | 支持（当场开通可把刚才未保存的做题记录一并转入云端） |
 
 **开通流程（收款码 + 人工发码）**：
-1. 把你的微信收款码图片命名为 `public/pay/pay_qr.png`（放置说明见 `public/pay/README.txt`），页面会自动展示；价格与微信号可用环境变量 `PRO_PRICE`（默认 `29 元 / 180 天`）、`PRO_CONTACT` 配置。
+1. 把你的微信收款码图片命名为 `public/pay/pay_qr.png`（放置说明见 `public/pay/README.txt`），页面会自动展示；价格与微信号可用环境变量 `PRO_PRICE`（默认 `99 元 / 永久使用`）、`PRO_CONTACT` 配置。
 2. 买家微信扫码付款后加你微信领激活码，在「专业版」页输入激活码：首次输入即开通并保存云端进度，之后同一激活码就是找回进度的钥匙（多设备通用）。
 3. **生成激活码的两种方式**：
    - 本地离线生成（自部署）：`node scripts/gen_codes.js 180 5`（生成 5 个 180 天码到 `data/codes.json`）。
    - **在线版直接生成（无需重新部署）**：服务端设置环境变量 `ADMIN_KEY` 后，在本机运行通用工具：
      ```bash
      export BASE_URL="https://你的在线链接/?sharecode=XXXX" ADMIN_KEY="管理密钥"
-     node scripts/online_codes.js generate 180 10   # 生成 10 个 180 天码
+     node scripts/online_codes.js generate 0 10        # 生成 10 个永久激活码（天数填 0 = 永久）
      node scripts/online_codes.js list              # 查看激活状态
      node scripts/online_codes.js backup            # 定期下载线上专业版进度与激活码备份到本地
      ```

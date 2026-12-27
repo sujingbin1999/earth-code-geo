@@ -20,7 +20,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const DEMO_MODE = /^(1|true|yes)$/i.test(process.env.DEMO_MODE || '');
 /* 专业版说明（价格与联系方式可用环境变量覆盖；收款码图片放到 public/pay/ 下） */
 const PRO_INFO = {
-  price: process.env.PRO_PRICE || '29 元 / 180 天',
+  price: process.env.PRO_PRICE || '99 元 / 永久使用',
   contact: process.env.PRO_CONTACT || '',
   payQr: '/pay/pay_qr.png',
   contactQr: '/pay/contact_qr.png',
@@ -513,7 +513,7 @@ function loginWithProCode(rawCode, fromUid) {
   const codes = loadCodes();
   const c = codes[code];
   if (!c) return { status: 404, body: { ok: false, error: '激活码无效，请核对后重试' } };
-  const days = Number(c.days) || 180;
+  const days = c.days === undefined ? 180 : Number(c.days);
   let uid = c.usedBy || null;
   let firstActivate = false;
   const users = loadUsers();
@@ -524,14 +524,14 @@ function loginWithProCode(rawCode, fromUid) {
   if (!uid) {
     firstActivate = true;
     uid = proUidForCode(code);
-    const planUntil = Date.now() + days * 86400000;
+    const planUntil = days > 0 ? Date.now() + days * 86400000 : 0;
     let user = users.find((x) => x.id === uid);
     if (!user) {
       user = { id: uid, sid: uid, name: '专业版学员', cls: '云端存档', plan: 'pro', planUntil, createdAt: Date.now(), viaCode: true };
       users.push(user);
     } else {
       user.plan = 'pro';
-      user.planUntil = Math.max(Date.now(), user.planUntil || 0) + days * 86400000;
+      user.planUntil = days > 0 ? Math.max(Date.now(), user.planUntil || 0) + days * 86400000 : 0;
     }
     saveUsers(users);
     c.usedBy = uid; c.usedAt = c.usedAt || Date.now();
@@ -549,7 +549,7 @@ function loginWithProCode(rawCode, fromUid) {
   }
   const tok = newToken();
   touchSession(tok, user.id);
-  return { status: 200, body: { ok: true, token: tok, firstActivate, needName: !user.name || user.name === '专业版学员', message: firstActivate ? '已开通专业版 ' + days + ' 天，云端进度已开始保存' : '已找回你的专业版进度（有效期至 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）', user: pubUser(user), plan: 'pro', planUntil: user.planUntil } };
+  return { status: 200, body: { ok: true, token: tok, firstActivate, needName: !user.name || user.name === '专业版学员', message: firstActivate ? (days > 0 ? '已开通专业版 ' + days + ' 天，云端进度已开始保存' : '已开通专业版（永久有效），云端进度已开始保存') : '已找回你的专业版进度' + (user.planUntil ? '（有效期至 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）' : '（永久有效）'), user: pubUser(user), plan: 'pro', planUntil: user.planUntil } };
 }
 
 // ---------- 路由 ----------
@@ -625,7 +625,8 @@ async function handleApi(req, res, p, u) {
     }
     const b = await readBody(req);
     if (b.action === 'generate') {
-      const days = Math.min(3650, Math.max(1, Number(b.days) || 180));
+      const rawDays = Number(b.days);
+      const days = Number.isFinite(rawDays) ? Math.min(3650, Math.max(0, Math.floor(rawDays))) : 180;
       const count = Math.min(200, Math.max(1, Number(b.count) || 5));
       const codes = loadCodes();
       const made = [];
@@ -1021,12 +1022,12 @@ async function handleApi(req, res, p, u) {
     if (c.usedBy === uid) return json(res, 200, { ok: true, message: '该激活码已绑定到你的账号', plan: 'pro', planUntil: user.planUntil });
     c.usedBy = uid; c.usedAt = Date.now();
     saveCodes(codes);
-    const days = Number(c.days) || 180;
+    const days = c.days === undefined ? 180 : Number(c.days);
     const base = Math.max(Date.now(), user.planUntil || 0);
     user.plan = 'pro';
-    user.planUntil = base + days * 86400000;
+    user.planUntil = days > 0 ? base + days * 86400000 : 0;
     saveUsers(users);
-    return json(res, 200, { ok: true, plan: 'pro', planUntil: user.planUntil, days, message: '已续期/开通专业版 ' + days + ' 天' });
+    return json(res, 200, { ok: true, plan: 'pro', planUntil: user.planUntil, days, message: days > 0 ? '已续期/开通专业版 ' + days + ' 天' : '已开通专业版（永久有效）' });
   }
 
   if (p === '/api/plan' && method === 'GET') {

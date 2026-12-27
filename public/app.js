@@ -163,9 +163,9 @@ function paintBanner() {
     b.className = 'pro-banner guest';
     b.innerHTML = '<span><b>免费体验模式</b> · 全部功能已开放，但进度不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><a href="#/plan">开通进度保存</a>';
   } else if (S.me.plan === 'pro') {
-    const until = S.me.user.planUntil ? new Date(S.me.user.planUntil).toLocaleDateString('zh-CN') : '';
+    const until = S.me.user.planUntil ? '（有效期至 ' + new Date(S.me.user.planUntil).toLocaleDateString('zh-CN') + '）' : '（永久有效）';
     b.className = 'pro-banner pro';
-    b.innerHTML = '<span><b>专业版</b> · 学习进度已自动保存到云端' + (until ? '（有效期至 ' + until + '）' : '') + '，换设备输入激活码即可找回。</span><a href="#/plan">管理专业版</a>';
+    b.innerHTML = '<span><b>专业版</b> · 学习进度已自动保存到云端' + until + '，换设备输入激活码即可找回。</span><a href="#/plan">管理专业版</a>';
   } else {
     b.style.display = 'none';
   }
@@ -907,9 +907,9 @@ async function renderPlan() {
   let info = {};
   try { info = await api('/api/pro/info'); } catch (e) {}
   const isPro = me.plan === 'pro';
-  const until = me.user.planUntil ? new Date(me.user.planUntil).toLocaleDateString('zh-CN') : '';
+  const until = me.user.planUntil ? '有效期至 ' + new Date(me.user.planUntil).toLocaleDateString('zh-CN') : '永久有效';
   if (isPro) {
-    view().innerHTML = '<h1>专业版</h1><p class="sub">当前状态：<b style="color:#16a34a">已开通专业版</b>（有效期至 ' + esc(until) + '），所有学习进度自动保存到云端。</p>' +
+    view().innerHTML = '<h1>专业版</h1><p class="sub">当前状态：<b style="color:#16a34a">已开通专业版</b>（' + esc(until) + '），所有学习进度自动保存到云端。</p>' +
       '<div class="card"><h2>我的昵称</h2><p class="sub">老师后台看到的学习记录会显示这个昵称（最多 16 字）。</p>' +
       '<div class="field"><label>昵称</label><input id="nickInput" maxlength="16" value="' + esc(me.user.name === '专业版学员' ? '' : (me.user.name || '')) + '" placeholder="例如 地理小达人"></div>' +
       '<div class="err-msg" id="nickErr"></div><button class="btn" id="nickBtn">保存昵称</button></div>' +
@@ -949,7 +949,7 @@ async function renderPlan() {
       '<tr><td>自适应练习 / 间隔重复 / 诊断报告</td><td class="c">✓</td><td class="c">✓</td></tr>' +
       '<tr><td><b>进度是否保存</b></td><td class="c" style="color:#b45309"><b>不保存</b>（刷新/关闭即清零）</td><td class="c" style="color:#16a34a"><b>云端长期保存</b></td></tr>' +
       '<tr><td><b>换手机 / 换电脑继续学</b></td><td class="c">✗ 不支持</td><td class="c">✓ 输入激活码即可找回</td></tr>' +
-      '<tr><td><b>费用</b></td><td class="c">¥0</td><td class="c"><b>' + esc(info.price || '29 元 / 180 天') + '</b></td></tr>'
+      '<tr><td><b>费用</b></td><td class="c">¥0</td><td class="c"><b>' + esc(info.price || '99 元 / 永久使用') + '</b></td></tr>'
     : '<tr><td>每日练习题量</td><td class="c">12 题</td><td class="c">不限</td></tr><tr><td>可学课时 / 专题</td><td class="c">T1–T3 范围内</td><td class="c">全部 36 课时 · 11 专题</td></tr><tr><td>可练试卷</td><td class="c">2 套</td><td class="c">全部 59 套</td></tr>';
   const contactLine = info.contact
     ? '<p style="font-size:14px;margin:6px 0">微信号 / 联系方式：<b>' + esc(info.contact) + '</b></p>'
@@ -961,7 +961,7 @@ async function renderPlan() {
       '<div class="pay-grid">' +
         '<div><div class="qr-box"><div id="payQrWrap"><img src="' + esc(info.payQr || '/pay/pay_qr.png') + '" alt="微信收款码" onerror="this.style.display=\'none\';document.getElementById(\'payMiss\').style.display=\'block\'"><div class="qr-miss" id="payMiss" style="display:none">收款码暂未上传<br>请将收款码图片放到 public/pay/pay_qr.png</div></div></div>' +
         contactLine + contactQrHtml +
-        '<p class="sub" style="margin:4px 0">① 微信扫码支付 <b>' + esc(info.price || '29 元 / 180 天') + '</b>（可备注“地球密码”）<br>② 添加老师微信发送付款截图，领取你的专属激活码<br>③ 在右侧输入激活码，立即开通云端进度保存</p></div>' +
+        '<p class="sub" style="margin:4px 0">① 微信扫码支付 <b>' + esc(info.price || '99 元 / 永久使用') + '</b>（可备注“地球密码”）<br>② 添加老师微信发送付款截图，领取你的专属激活码<br>③ 在右侧输入激活码，立即开通云端进度保存</p></div>' +
         '<div><div class="field"><label>输入专业版激活码（开通 / 找回进度通用）</label><input id="codeInput" placeholder="JW-XXXX-XXXX-XXXX" style="text-transform:uppercase;font-size:16px;letter-spacing:1px"></div>' +
         '<div class="err-msg" id="codeErr"></div>' +
         '<button class="btn" id="redeemBtn" style="width:100%">开通 / 找回专业版</button>' +

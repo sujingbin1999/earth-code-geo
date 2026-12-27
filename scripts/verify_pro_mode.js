@@ -135,6 +135,14 @@ async function req(port, method, p, body, token, extraHeaders) {
 
     const exp = await req(port, 'POST', '/api/admin/pro', { action: 'export' }, null, { 'x-admin-key': ADMIN });
     T('2i 管理接口可导出 codes/users/progress 完整备份', exp.status === 200 && exp.json.codes[code] && Object.keys(exp.json.prog).some((k) => k.startsWith('pro_')));
+    const genP = await req(port, 'POST', '/api/admin/pro', { action: 'generate', days: 0, count: 1 }, null, { 'x-admin-key': ADMIN });
+    const codeP = genP.json.made[0];
+    const actP = await req(port, 'POST', '/api/pro/login', { code: codeP });
+    const meP2 = await req(port, 'GET', '/api/me', null, actP.json.token);
+    T('2i1 永久激活码（days=0）激活后 planUntil=0 且无到期限制', genP.status === 200 && genP.json.days === 0 && actP.status === 200 && actP.json.planUntil === 0 && meP2.json.plan === 'pro' && /永久/.test(actP.json.message || ''));
+    const recP = await req(port, 'POST', '/api/pro/login', { code: codeP });
+    T('2i2 永久激活码再次登录仍有效且同档案', recP.status === 200 && recP.json.planUntil === 0 && recP.json.firstActivate === false);
+    T('2i3 默认价格文案为 99 元 / 永久使用', /99 元/.test(info.json.price || '') && /永久/.test(info.json.price || ''), info.json.price);
     /* 激活码接口防爆破：连续输错 20 次后触发限流 */
     let limited = false;
     for (let i = 0; i < 25; i++) {
