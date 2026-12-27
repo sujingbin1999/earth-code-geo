@@ -76,6 +76,20 @@
 </div>
 <script>
 'use strict';
+/* 在线版网关校验 sharecode：所有 fetch 自动带上地址栏中的 sharecode 参数 */
+(function () {
+  var _fetch = window.fetch;
+  window.fetch = function (input, init) {
+    var u = typeof input === 'string' ? input : (input && input.url) || '';
+    var m = String(location.search || '').match(/[?&]sharecode=[^&]+/);
+    if (u.charAt(0) === '/' && m && u.indexOf('sharecode=') < 0) {
+      var sc = m[0].replace(/^&/, '?');
+      u += (u.indexOf('?') < 0 ? sc : sc.replace('?', '&'));
+      input = typeof input === 'string' ? u : new Request(u, input);
+    }
+    return _fetch.call(this, input, init);
+  };
+})();
 var KEY = '';
 function $(s) { return document.querySelector(s); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

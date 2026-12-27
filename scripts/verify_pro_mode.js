@@ -118,7 +118,7 @@ async function req(port, method, p, body, token, extraHeaders) {
     T('2e3 学习记录接口需管理密钥（错误密钥 403）', repBad.status === 403);
     const admR = await fetch('http://127.0.0.1:' + port + '/admin');
     const admHtml = await admR.text();
-    T('2e4 教师后台页面 /admin 可访问（含激活码生成与学习记录面板）', admR.status === 200 && /教师后台/.test(admHtml) && /btnGen/.test(admHtml) && /tStudents/.test(admHtml));
+    T('2e4 教师后台页面 /admin 可访问（含永久激活码生成与学习记录面板）', admR.status === 200 && /教师后台/.test(admHtml) && /btnGen/.test(admHtml) && /tStudents/.test(admHtml) && /value="0"/.test(admHtml) && /0 = 永久/.test(admHtml));
 
     const proFiles = fs.readdirSync(path.join(tmp, 'progress')).filter((f) => f.startsWith('pro_'));
     T('2f 专业版进度真实写入磁盘 progress/pro_*.json', proFiles.length === 1, proFiles[0] || 'none');
