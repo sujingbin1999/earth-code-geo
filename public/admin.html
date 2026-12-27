@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地球密码 · 教师后台</title>
+<style>
+  :root{--bg:#f5f6f4;--card:#fff;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--brand:#2563eb;--ok:#16a34a;--warn:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--mut);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label{font-size:12.5px;color:var(--mut);display:block;margin-bottom:4px}
+  input,select{padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff}
+  button{padding:9px 16px;border:none;border-radius:9px;background:var(--brand);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:12px;white-space:nowrap}
+  .codes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .code{font-family:ui-monospace,Consolas,monospace;background:#f1f5f9;border:1px dashed #cbd5e1;border-radius:8px;padding:6px 10px;font-size:13.5px;cursor:pointer}
+  .code:hover{background:#e2e8f0}
+  .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#ecfdf3;color:var(--ok)}
+  .tag.off{background:#f3f4f6;color:var(--mut)}
+  .err{color:#dc2626;font-size:13px;min-height:20px}
+  .kpi{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 6px}
+  .kpi b{font-size:20px;display:block}
+  .kpi small{color:var(--mut);font-size:12px}
+  .hide{display:none!important}
+  .mini{font-size:12px;color:var(--mut)}
+  .topic{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:6px;background:#f8fafc;border:1px solid var(--line);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>地球密码 · 教师后台</h1>
+  <p class="sub">管理专业版激活码，查看专业版学员的学习过程记录与分析。需要部署时设置的管理密钥（ADMIN_KEY）。</p>
+
+  <div class="card" id="loginCard">
+    <h2>输入管理密钥</h2>
+    <div class="row">
+      <div style="flex:1;min-width:220px"><label>管理密钥</label><input id="iKey" type="password" placeholder="部署时设置的环境变量 ADMIN_KEY" style="width:100%"></div>
+      <button id="btnIn">进入后台</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+    <p class="mini" style="margin:6px 0 0">管理密钥只保存在本机浏览器会话中，关闭标签页即失效；请不要在公共电脑上使用。</p>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <h2>激活码管理</h2>
+      <div class="row">
+        <div><label>有效天数</label><input id="gDays" type="number" value="180" min="1" max="3650" style="width:110px"></div>
+        <div><label>生成数量</label><input id="gCount" type="number" value="5" min="1" max="200" style="width:110px"></div>
+        <button id="btnGen">生成新激活码</button>
+        <button class="ghost" id="btnList">刷新列表</button>
+      </div>
+      <div class="codes" id="madeBox"></div>
+      <div class="err" id="codeErr"></div>
+      <div style="overflow:auto"><table id="tCodes"></table></div>
+    </div>
+
+    <div class="card">
+      <h2>专业版学员 · 学习过程记录</h2>
+      <div class="kpi" id="proKpi"></div>
+      <button class="ghost" id="btnReport">刷新学习记录</button>
+      <div style="overflow:auto"><table id="tStudents"></table></div>
+      <p class="mini" id="stuEmpty" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+var KEY = '';
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmt(ts) { if (!ts) return '—'; var d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function call(body) {
+  return fetch('/api/admin/pro', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': KEY }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.error || j.err || ('HTTP ' + r.status)); return j; }); });
+}
+function loadList() {
+  return call({ action: 'list' }).then(function (j) {
+    var rows = j.list || [];
+    var html = '<tr><th>激活码</th><th>天数</th><th>状态</th><th>激活时间</th><th>有效期至</th></tr>';
+    rows.forEach(function (x) {
+      html += '<tr><td style="font-family:ui-monospace,Consolas,monospace">' + esc(x.code) + '</td><td>' + x.days + '</td><td>' + (x.activated ? '<span class="tag">已激活</span>' : '<span class="tag off">未激活</span>') + '</td><td>' + (x.activated ? fmt(x.usedAt) : '—') + '</td><td>' + (x.planUntil ? fmt(x.planUntil).slice(0, 10) : '—') + '</td></tr>';
+    });
+    $('#tCodes').innerHTML = html;
+  });
+}
+function loadReport() {
+  return call({ action: 'report' }).then(function (j) {
+    var rows = j.list || [];
+    $('#proKpi').innerHTML =
+      '<div><b>' + j.total + '</b><small>专业版学员</small></div>' +
+      '<div><b>' + j.active7 + '</b><small>近 7 天活跃</small></div>' +
+      '<div><b>' + j.avgAnswered + '</b><small>人均已练题数</small></div>' +
+      '<div><b>' + (j.avgExam == null ? '—' : j.avgExam + '%') + '</b><small>测试平均得分率</small></div>';
+    $('#stuEmpty').textContent = rows.length ? '' : '还没有专业版学员。学员在登录页输入激活码并设置昵称后，这里会自动记录他的学习过程。';
+    var html = '<tr><th>昵称</th><th>激活 / 到期</th><th>练习（正确率）</th><th>课时</th><th>测试（次 / 均分）</th><th>综合题</th><th>学习天数 / 连续</th><th>已掌握专题</th><th>最近活跃</th></tr>';
+    rows.forEach(function (r) {
+      var topics = (r.topics || []).map(function (t) { return '<span class="topic">' + esc(t.name) + ' ' + (t.mastery == null ? '—' : t.mastery + '%') + '</span>'; }).join('');
+      html += '<tr>' +
+        '<td><b>' + esc(r.name || '专业版学员') + '</b>' + (r.streak >= 2 ? '<div class="mini">🔥 连续 ' + r.streak + ' 天</div>' : '') + '</td>' +
+        '<td>' + fmt(r.createdAt).slice(0, 10) + '<div class="mini">至 ' + (r.planUntil ? fmt(r.planUntil).slice(0, 10) + '（剩 ' + r.daysLeft + ' 天）' : '—') + '</div></td>' +
+        '<td>' + r.answered + ' 题' + (r.accuracy == null ? '' : '<div class="mini">正确率 ' + r.accuracy + '%</div>') + '</td>' +
+        '<td>' + r.lessonsViewed + ' / ' + r.lessonsTotal + '</td>' +
+        '<td>' + (r.examCount ? r.examCount + ' 次' + (r.examAvg == null ? '' : '<div class="mini">均分 ' + r.examAvg + '%</div>') : '—') + '</td>' +
+        '<td>' + r.subj + '</td>' +
+        '<td>' + r.days + ' 天</td>' +
+        '<td>' + r.masteredTopics + ' 个' + (topics ? '<div style="margin-top:4px">' + topics + '</div>' : '') + '</td>' +
+        '<td>' + fmt(r.lastActive) + '</td></tr>';
+    });
+    $('#tStudents').innerHTML = html;
+  });
+}
+function boot() {
+  $('#loginCard').classList.add('hide');
+  $('#app').classList.remove('hide');
+  loadList().catch(function (e) { $('#codeErr').textContent = '加载激活码失败：' + e.message; });
+  loadReport().catch(function (e) { $('#stuEmpty').textContent = '加载学习记录失败：' + e.message; });
+}
+$('#btnIn').onclick = function () {
+  KEY = $('#iKey').value.trim();
+  if (!KEY) { $('#loginErr').textContent = '请输入管理密钥'; return; }
+  $('#loginErr').textContent = '验证中…';
+  call({ action: 'list' }).then(function () {
+    try { sessionStorage.setItem('JW_ADMIN_KEY', KEY); } catch (e) {}
+    $('#loginErr').textContent = '';
+    boot();
+  }).catch(function (e) { $('#loginErr').textContent = '进入失败：' + e.message; });
+};
+$('#iKey').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#btnIn').click(); });
+$('#btnGen').onclick = function () {
+  var days = Number($('#gDays').value) || 180, count = Number($('#gCount').value) || 5;
+  $('#codeErr').textContent = '';
+  $('#btnGen').disabled = true;
+  call({ action: 'generate', days: days, count: count }).then(function (j) {
+    $('#btnGen').disabled = false;
+    $('#madeBox').innerHTML = j.made.map(function (c) { return '<span class="code" title="点击复制" data-code="' + esc(c) + '">' + esc(c) + '</span>'; }).join('');
+    $('#madeBox').querySelectorAll('.code').forEach(function (el) {
+      el.onclick = function () { try { navigator.clipboard.writeText(el.getAttribute('data-code')); el.textContent = el.getAttribute('data-code') + ' ✓已复制'; } catch (e) {} };
+    });
+    loadList();
+  }).catch(function (e) { $('#btnGen').disabled = false; $('#codeErr').textContent = '生成失败：' + e.message; });
+};
+$('#btnList').onclick = function () { $('#codeErr').textContent = ''; loadList().catch(function (e) { $('#codeErr').textContent = e.message; }); };
+$('#btnReport').onclick = function () { loadReport().catch(function (e) { $('#stuEmpty').textContent = '加载失败：' + e.message; }); };
+(function () {
+  var k = '';
+  try { k = sessionStorage.getItem('JW_ADMIN_KEY') || ''; } catch (e) {}
+  if (k) { KEY = k; call({ action: 'list' }).then(boot).catch(function () {}); }
+})();
+</script>
+</body>
+</html>

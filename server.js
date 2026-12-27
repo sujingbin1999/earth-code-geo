@@ -192,6 +192,52 @@ function planOf(user) {
   }
   return 'free';
 }
+/* 专业版学员学习过程汇总（教师后台 / 管理页查看）：从 progress/pro_*.json 聚合，只读 */
+function proStudentsReport() {
+  const now = Date.now();
+  const list = loadUsers().filter((u) => u.viaCode || String(u.id).indexOf('pro_') === 0 || u.plan === 'pro').map((u) => {
+    const prog = loadProg(u.id);
+    const qs = Object.values(prog.q || {});
+    const answered = qs.length;
+    const correct = qs.filter((x) => x && x.lastCorrect).length;
+    const lessonsViewed = Object.keys(prog.lessons || {}).length;
+    const exams = Object.entries(prog.exam || {}).map(([paper, v]) => {
+      const meta = ALLP.find((p) => p.key === paper) || ALLP.find((p) => p.id === paper);
+      const total = v && v.total ? Number(v.total) : null;
+      return { paper, title: meta ? meta.title : paper, score: v ? v.score : null, total, pct: total && v && v.score != null ? Math.round((Number(v.score) / total) * 100) : null, at: v ? (v.at || 0) : 0 };
+    }).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const log = Array.isArray(prog.log) ? prog.log : [];
+    const daySet = new Set(log.map((l) => new Date(l.t).toISOString().slice(0, 10)));
+    let lastActive = u.createdAt || 0;
+    log.forEach((l) => { if ((l.t || 0) > lastActive) lastActive = l.t; });
+    exams.forEach((e) => { if ((e.at || 0) > lastActive) lastActive = e.at; });
+    Object.values(prog.lessons || {}).forEach((t) => { if ((t || 0) > lastActive) lastActive = t; });
+    const topicAll = bank.topics.map((t) => topicStats(prog, t.code));
+    const topics = topicAll.filter((t) => t.attempts > 0).map((t) => ({ code: t.code, name: t.name, mastery: t.mastery, attempts: t.attempts, acc: t.acc == null ? null : Math.round(t.acc * 100) }));
+    const masteredTopics = topicAll.filter((t) => t.mastery != null && t.mastery >= 75).length;
+    const examScored = exams.filter((e) => e.pct != null);
+    const examAvg = examScored.length ? Math.round(examScored.reduce((s2, e) => s2 + e.pct, 0) / examScored.length) : null;
+    return {
+      sid: u.id, name: u.name || '专业版学员', createdAt: u.createdAt || 0, planUntil: u.planUntil || 0,
+      daysLeft: u.planUntil ? Math.max(0, Math.ceil((u.planUntil - now) / 86400000)) : null,
+      answered, correct, accuracy: answered ? Math.round((correct / answered) * 100) : null,
+      lessonsViewed, lessonsTotal: bbgLessons.length,
+      examCount: exams.length, examAvg, exams: exams.slice(0, 6),
+      subj: Object.keys(prog.subs || {}).length, days: daySet.size, streak: streakOf(prog),
+      topics, masteredTopics, lastActive,
+    };
+  });
+  list.sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+  const week = now - 7 * 86400000;
+  const withExam = list.filter((x) => x.examAvg != null);
+  return {
+    total: list.length,
+    active7: list.filter((x) => x.lastActive >= week).length,
+    avgAnswered: list.length ? Math.round(list.reduce((s2, x) => s2 + x.answered, 0) / list.length) : 0,
+    avgExam: withExam.length ? Math.round(withExam.reduce((s2, x) => s2 + x.examAvg, 0) / withExam.length) : null,
+    list,
+  };
+}
 function loadCodes() {
   if (!fs.existsSync(CODES_FILE)) return {};
   try { return JSON.parse(fs.readFileSync(CODES_FILE, 'utf8')); } catch { return {}; }
@@ -260,15 +306,60 @@ function splitPoints(answer) {
 }
 
 // ---------- 会话 ----------
-const sessions = new Map(); // sid -> uid
+const sessions = new Map(); // token -> { uid, t }（带最后活跃时间，定期清理防止内存无限增长）
+const SESSION_TTL = 12 * 3600 * 1000;
+const SESSION_MAX = 20000;
+function touchSession(tok, uid) {
+  sessions.set(tok, { uid, t: Date.now() });
+  /* 访客反复申请新身份时限制会话表规模：超限时淘汰最早建立的会话 */
+  if (sessions.size > SESSION_MAX) {
+    let n = sessions.size - SESSION_MAX;
+    for (const k of sessions.keys()) { sessions.delete(k); if (--n <= 0) break; }
+  }
+}
+function sessUid(tok) {
+  if (!tok) return null;
+  const s = sessions.get(tok);
+  if (!s) return null;
+  if (typeof s === 'string') return s;
+  if (Date.now() - (s.t || 0) > SESSION_TTL) { sessions.delete(tok); return null; }
+  s.t = Date.now();
+  return s.uid;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [tok, s] of sessions) {
+    if (s && typeof s === 'object' && now - (s.t || 0) > SESSION_TTL) sessions.delete(tok);
+  }
+}, 600000).unref();
 function uidFromReq(req) {
   /* 优先使用前端显式携带的 x-auth-token（访客或专业版令牌），避免被浏览器里残留的共享 cookie 串号 */
   const h = String(req.headers['x-auth-token'] || '').trim();
-  if (h) return sessions.get(h) || null;
+  if (h) return sessUid(h);
   const ck = req.headers.cookie || '';
   const m = ck.match(/(?:^|;\s*)sid=([a-f0-9]{24,})/);
   if (!m) return null;
-  return sessions.get(m[1]) || null;
+  return sessUid(m[1]);
+}
+/* 激活码接口防爆破：同一来源每分钟失败超过 20 次则暂时拒绝（成功不计数，避免误伤正常开通） */
+const PRO_FAIL = new Map();
+function proLoginBlocked(ip) {
+  const r = PRO_FAIL.get(ip);
+  return !!(r && r.until > Date.now() && r.n >= 20);
+}
+function proLoginFail(ip) {
+  const now = Date.now();
+  let r = PRO_FAIL.get(ip);
+  if (!r || r.until < now) r = { n: 0, until: now + 60000 };
+  r.n += 1;
+  PRO_FAIL.set(ip, r);
+  if (PRO_FAIL.size > 5000) PRO_FAIL.clear();
+}
+/* 管理密钥常量时间比对，避免计时侧信道 */
+function adminKeyOk(req) {
+  const got = Buffer.from(String(req.headers['x-admin-key'] || ''), 'utf8');
+  const want = Buffer.from(ADMIN_KEY, 'utf8');
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 function setCookie(res, sid) {
   res.setHeader('Set-Cookie', 'sid=' + sid + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000');
@@ -457,8 +548,8 @@ function loginWithProCode(rawCode, fromUid) {
     return { status: 403, body: { ok: false, error: '该专业版档案已到期（到期日 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）。如需继续使用，请联系老师续期。' } };
   }
   const tok = newToken();
-  sessions.set(tok, user.id);
-  return { status: 200, body: { ok: true, token: tok, firstActivate, message: firstActivate ? '已开通专业版 ' + days + ' 天，云端进度已开始保存' : '已找回你的专业版进度（有效期至 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）', user: pubUser(user), plan: 'pro', planUntil: user.planUntil } };
+  touchSession(tok, user.id);
+  return { status: 200, body: { ok: true, token: tok, firstActivate, needName: !user.name || user.name === '专业版学员', message: firstActivate ? '已开通专业版 ' + days + ' 天，云端进度已开始保存' : '已找回你的专业版进度（有效期至 ' + new Date(user.planUntil).toLocaleDateString('zh-CN') + '）', user: pubUser(user), plan: 'pro', planUntil: user.planUntil } };
 }
 
 // ---------- 路由 ----------
@@ -494,7 +585,7 @@ async function handleApi(req, res, p, u) {
       user.name = chk.name; user.cls = chk.cls; saveUsers(users);
     }
     const sess = crypto.randomBytes(16).toString('hex');
-    sessions.set(sess, user.id);
+    touchSession(sess, user.id);
     setCookie(res, sess);
     return json(res, 200, { ok: true, user: pubUser(user) });
   }
@@ -513,20 +604,23 @@ async function handleApi(req, res, p, u) {
     GUEST_TOUCH.set(id, Date.now());
     GUEST_PROG.set(id, baseProg());
     const tok = newToken();
-    sessions.set(tok, id);
+    touchSession(tok, id);
     return json(res, 200, { ok: true, token: tok, guest: true, user: pubUser(user) });
   }
 
   /* 激活码即凭证：首次输入开通云端档案，以后任何设备输入同一码即可找回进度 */
   if (p === '/api/pro/login' && method === 'POST') {
+    const ip = (req.socket && req.socket.remoteAddress) || '';
+    if (proLoginBlocked(ip)) return json(res, 429, { ok: false, error: '激活码尝试过于频繁，请 1 分钟后再试' });
     const b = await readBody(req);
     const r = loginWithProCode(b.code, uidFromReq(req));
+    if (r.status !== 200) proLoginFail(ip);
     return json(res, r.status, r.body);
   }
 
   /* 教师管理接口：需配置环境变量 ADMIN_KEY，用于在线生成/查询激活码与全量备份专业版数据 */
   if (p === '/api/admin/pro' && method === 'POST') {
-    if (!ADMIN_KEY || String(req.headers['x-admin-key'] || '') !== ADMIN_KEY) {
+    if (!ADMIN_KEY || !adminKeyOk(req)) {
       return json(res, 403, { ok: false, error: '未配置管理密钥或密钥不正确（服务端需设置环境变量 ADMIN_KEY）' });
     }
     const b = await readBody(req);
@@ -536,8 +630,8 @@ async function handleApi(req, res, p, u) {
       const codes = loadCodes();
       const made = [];
       for (let i = 0; i < count; i++) {
-        const raw = crypto.randomBytes(4).toString('hex').toUpperCase();
-        const code = 'JW-' + raw.slice(0, 4) + '-' + raw.slice(4, 8);
+        const raw = crypto.randomBytes(6).toString('hex').toUpperCase();
+        const code = 'JW-' + raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8, 12);
         codes[code] = { days, createdAt: Date.now(), usedBy: null, usedAt: null };
         made.push(code);
       }
@@ -563,6 +657,9 @@ async function handleApi(req, res, p, u) {
         }
       }
       return json(res, 200, { ok: true, exportedAt: Date.now(), codes, users, prog });
+    }
+    if (b.action === 'report') {
+      return json(res, 200, Object.assign({ ok: true }, proStudentsReport()));
     }
     if (b.action === 'import') {
       if (!b.data || typeof b.data !== 'object' || !b.data.codes || !b.data.users) return json(res, 400, { ok: false, error: '备份格式不正确' });
@@ -609,6 +706,17 @@ async function handleApi(req, res, p, u) {
   const limits = PLANS[plan];
   const pubPlan = user.guest ? 'guest' : plan;
   const prog = ensureDay(loadProg(uid));
+
+  /* 专业版学员设置昵称（激活码登录后调用） */
+  if (p === '/api/pro/profile' && method === 'POST') {
+    if (user.guest) return json(res, 403, { ok: false, error: '请先开通专业版后再设置昵称' });
+    const b = await readBody(req);
+    const nm = String(b.name || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
+    if (!nm) return json(res, 400, { ok: false, error: '请输入昵称（1~16 个字）' });
+    user.name = nm;
+    saveUsers(users);
+    return json(res, 200, { ok: true, name: nm });
+  }
 
   if (p === '/api/me' && method === 'GET') {
     const now = Date.now();
@@ -934,6 +1042,7 @@ function serveStatic(req, res, p) {
   let rel;
   try { rel = decodeURIComponent(p); } catch { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('bad request'); }
   if (rel === '/') rel = '/index.html';
+  if (rel === '/admin' || rel === '/admin/') rel = '/admin.html';
   const file = path.resolve(PUBLIC, '.' + rel);
   if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('forbidden'); }
   const sendIndex = () => {

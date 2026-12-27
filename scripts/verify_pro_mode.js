@@ -95,6 +95,7 @@ async function req(port, method, p, body, token, extraHeaders) {
     console.log('\n▶ 2. 在线生成激活码与专业版开通/找回');
     const gen = await req(port, 'POST', '/api/admin/pro', { action: 'generate', days: 180, count: 2 }, null, { 'x-admin-key': ADMIN });
     T('2a 管理密钥在线生成 2 个激活码', gen.status === 200 && gen.json.made.length === 2);
+    T('2a2 激活码为 48 位熵格式 JW-XXXX-XXXX-XXXX', /^JW-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(gen.json.made[0]), gen.json.made[0]);
     const genBad = await req(port, 'POST', '/api/admin/pro', { action: 'generate' }, null, { 'x-admin-key': 'wrong' });
     T('2b 错误管理密钥被拒绝（403）', genBad.status === 403);
 
@@ -105,8 +106,19 @@ async function req(port, method, p, body, token, extraHeaders) {
     const act = await req(port, 'POST', '/api/pro/login', { code }, ta);
     T('2d 首次激活专业版并自动带入本次访客进度', act.status === 200 && act.json.firstActivate === true && act.json.plan === 'pro' && !!act.json.token);
     const tp = act.json.token;
+    T('2d2 首次激活返回 needName（提示设置昵称）', act.json.needName === true);
+    const prof = await req(port, 'POST', '/api/pro/profile', { name: '地理小达人' }, tp);
+    T('2d3 激活码登录后可设置自己的昵称', prof.status === 200 && prof.json.ok === true && prof.json.name === '地理小达人');
     const meP = await req(port, 'GET', '/api/me', null, tp);
-    T('2e 专业版身份 plan=pro，进度与访客时期一致', meP.json.plan === 'pro' && meP.json.answered === meA1.json.answered);
+    T('2e 专业版身份 plan=pro，进度与访客时期一致', meP.json.plan === 'pro' && meP.json.answered === meA1.json.answered && meP.json.user.name === '地理小达人');
+    const rep = await req(port, 'POST', '/api/admin/pro', { action: 'report' }, null, { 'x-admin-key': ADMIN });
+    const repRow = (rep.json && rep.json.list || [])[0] || {};
+    T('2e2 管理后台可查看专业版学员学习记录（昵称、练习/正确率、测试等）', rep.status === 200 && rep.json.ok === true && rep.json.total >= 1 && repRow.name === '地理小达人' && repRow.answered === meA1.json.answered && Array.isArray(repRow.topics));
+    const repBad = await req(port, 'POST', '/api/admin/pro', { action: 'report' }, null, { 'x-admin-key': 'wrong' });
+    T('2e3 学习记录接口需管理密钥（错误密钥 403）', repBad.status === 403);
+    const admR = await fetch('http://127.0.0.1:' + port + '/admin');
+    const admHtml = await admR.text();
+    T('2e4 教师后台页面 /admin 可访问（含激活码生成与学习记录面板）', admR.status === 200 && /教师后台/.test(admHtml) && /btnGen/.test(admHtml) && /tStudents/.test(admHtml));
 
     const proFiles = fs.readdirSync(path.join(tmp, 'progress')).filter((f) => f.startsWith('pro_'));
     T('2f 专业版进度真实写入磁盘 progress/pro_*.json', proFiles.length === 1, proFiles[0] || 'none');
@@ -123,6 +135,13 @@ async function req(port, method, p, body, token, extraHeaders) {
 
     const exp = await req(port, 'POST', '/api/admin/pro', { action: 'export' }, null, { 'x-admin-key': ADMIN });
     T('2i 管理接口可导出 codes/users/progress 完整备份', exp.status === 200 && exp.json.codes[code] && Object.keys(exp.json.prog).some((k) => k.startsWith('pro_')));
+    /* 激活码接口防爆破：连续输错 20 次后触发限流 */
+    let limited = false;
+    for (let i = 0; i < 25; i++) {
+      const r = await req(port, 'POST', '/api/pro/login', { code: 'JW-0000-0000-0000' });
+      if (r.status === 429) { limited = true; break; }
+    }
+    T('2j 连续输错激活码触发限流（429）', limited);
   } finally {
     srv.kill();
     fs.rmSync(tmp, { recursive: true, force: true });

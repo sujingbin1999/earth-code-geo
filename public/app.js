@@ -200,6 +200,18 @@ function renderAuth() {
     '<div class="field"><label>姓名</label><input id="iName" type="text" autocomplete="off" placeholder="请输入本人姓名"></div>' +
     '<div class="err-msg" id="authErr"></div>' +
     '<button class="btn" id="authGo" style="width:100%">登录</button>' +
+    '<div style="text-align:center;margin:12px 0 0"><button type="button" id="proEntry" style="background:none;border:none;padding:4px 6px;font-size:13px;color:#b45309;cursor:pointer;text-decoration:underline;text-underline-offset:3px">已有专业版激活码？点此用激活码登录 / 开通</button></div>' +
+    '<div id="proLoginBox" style="display:none;margin-top:12px;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px">' +
+      '<div class="field"><label>专业版激活码</label><input id="pCode" placeholder="JW-XXXX-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:1px"></div>' +
+      '<div class="err-msg" id="pErr"></div>' +
+      '<button class="btn" id="pGo" style="width:100%">用激活码登录 / 开通</button>' +
+      '<p class="sub" style="margin:8px 0 0;font-size:12.5px">首次输入：开通新档案并保存学习进度；再次输入：换手机 / 换电脑找回进度。</p>' +
+      '<div id="pNickBox" style="display:none;margin-top:10px;border-top:1px dashed #e5e7eb;padding-top:10px">' +
+        '<div class="field"><label>给自己起个昵称（老师后台看到的学习记录名）</label><input id="pNick" maxlength="16" placeholder="例如 地理小达人（最多 16 字）"></div>' +
+        '<div class="err-msg" id="pNickErr"></div>' +
+        '<button class="btn" id="pNickGo" style="width:100%">保存昵称并进入</button>' +
+      '</div>' +
+    '</div>' +
     '<p class="sub" style="margin-top:14px">不在名单中或姓名有误？请联系苏老师核对。</p>' +
     '</div></div>';
   $('#authGo').onclick = async () => {
@@ -213,6 +225,47 @@ function renderAuth() {
   };
   $('#iSid').onkeydown = (e) => { if (e.key === 'Enter') $('#iName').focus(); };
   $('#iName').onkeydown = (e) => { if (e.key === 'Enter') $('#authGo').click(); };
+  /* ── 专业版激活码登录 / 开通 ── */
+  $('#proEntry').onclick = () => {
+    const b = $('#proLoginBox');
+    const show = b.style.display === 'none' || !b.style.display;
+    b.style.display = show ? 'block' : 'none';
+    if (show) $('#pCode').focus();
+  };
+  $('#pGo').onclick = async () => {
+    const code = $('#pCode').value.trim().toUpperCase();
+    const err = $('#pErr'); err.textContent = '';
+    if (!code) { err.textContent = '请输入激活码'; return; }
+    try {
+      const r = await api('/api/pro/login', { method: 'POST', body: JSON.stringify({ code }) });
+      AUTH.token = r.token;
+      try { localStorage.setItem(PRO_TOKEN_KEY, r.token); } catch (e) {}
+      if (r.needName) {
+        $('#pNickBox').style.display = 'block';
+        $('#pNick').value = '';
+        try { $('#pNick').focus(); } catch (e) {}
+        toast(r.message || '已开通专业版');
+        return;
+      }
+      S.me = null; await loadMe();
+      if (location.hash === '#/auth' || !location.hash) location.hash = '#/';
+      await route();
+    } catch (e) { err.textContent = e.message; }
+  };
+  $('#pNickGo').onclick = async () => {
+    const nm = $('#pNick').value.trim();
+    const err = $('#pNickErr'); err.textContent = '';
+    if (!nm) { err.textContent = '请输入昵称（1~16 个字）'; return; }
+    try {
+      const r = await api('/api/pro/profile', { method: 'POST', body: JSON.stringify({ name: nm }) });
+      toast('昵称已保存：' + r.name);
+      S.me = null; await loadMe();
+      if (location.hash === '#/auth' || !location.hash) location.hash = '#/';
+      await route();
+    } catch (e) { err.textContent = e.message; }
+  };
+  $('#pCode').onkeydown = (e) => { if (e.key === 'Enter') $('#pGo').click(); };
+  $('#pNick').onkeydown = (e) => { if (e.key === 'Enter') $('#pNickGo').click(); };
 }
 
 async function loadMe() {
@@ -857,11 +910,23 @@ async function renderPlan() {
   const until = me.user.planUntil ? new Date(me.user.planUntil).toLocaleDateString('zh-CN') : '';
   if (isPro) {
     view().innerHTML = '<h1>专业版</h1><p class="sub">当前状态：<b style="color:#16a34a">已开通专业版</b>（有效期至 ' + esc(until) + '），所有学习进度自动保存到云端。</p>' +
+      '<div class="card"><h2>我的昵称</h2><p class="sub">老师后台看到的学习记录会显示这个昵称（最多 16 字）。</p>' +
+      '<div class="field"><label>昵称</label><input id="nickInput" maxlength="16" value="' + esc(me.user.name === '专业版学员' ? '' : (me.user.name || '')) + '" placeholder="例如 地理小达人"></div>' +
+      '<div class="err-msg" id="nickErr"></div><button class="btn" id="nickBtn">保存昵称</button></div>' +
       '<div class="card"><h2>跨设备找回进度</h2><p class="sub">换电脑或换手机时，在另一台设备打开本站的「专业版」页，输入你的同一个激活码即可恢复全部云端进度。请务必保存好激活码。</p></div>' +
       '<div class="card"><h2>续期</h2><p class="sub">输入新的激活码，有效期将在当前基础上累加。</p>' +
-      '<div class="field"><label>新激活码</label><input id="renewInput" placeholder="JW-XXXX-XXXX" style="text-transform:uppercase"></div>' +
+      '<div class="field"><label>新激活码</label><input id="renewInput" placeholder="JW-XXXX-XXXX-XXXX" style="text-transform:uppercase"></div>' +
       '<div class="err-msg" id="codeErr"></div><button class="btn" id="renewBtn">立即续期</button></div>' +
       '<div class="card flat"><button class="btn ghost" id="backGuestBtn">退出当前专业版（切换到免费体验）</button> <span class="sub">退出后云端进度不会丢失</span></div>';
+    $('#nickBtn').onclick = async () => {
+      const nm = $('#nickInput').value.trim();
+      if (!nm) { $('#nickErr').textContent = '请输入昵称（1~16 个字）'; return; }
+      try {
+        const r = await api('/api/pro/profile', { method: 'POST', body: JSON.stringify({ name: nm }) });
+        toast('昵称已保存：' + r.name);
+        await loadMe(); renderPlan();
+      } catch (e) { $('#nickErr').textContent = e.message; }
+    };
     $('#renewBtn').onclick = async () => {
       try {
         const r = await api('/api/redeem', { method: 'POST', body: JSON.stringify({ code: $('#renewInput').value }) });
@@ -889,14 +954,15 @@ async function renderPlan() {
   const contactLine = info.contact
     ? '<p style="font-size:14px;margin:6px 0">微信号 / 联系方式：<b>' + esc(info.contact) + '</b></p>'
     : '';
+  const contactQrHtml = '<div class="qr-box" style="margin-top:8px"><img src="' + esc(info.contactQr || '/pay/contact_qr.png') + '" alt="老师微信二维码" onerror="this.parentNode.style.display=\'none\'"><div style="font-size:12px;color:#64748b;margin-top:4px">扫码添加老师微信领激活码</div></div>';
   view().innerHTML = '<h1>专业版 · 云端保存进度</h1><p class="sub">当前：' + (isGuestMode ? '免费体验模式（功能全开，进度不保存）' : '免费版') + '</p>' +
     '<div class="card"><table class="cmp"><tr><th>权益</th><th class="c">' + (isGuestMode ? '免费体验版' : '免费版') + '</th><th class="c">专业版</th></tr>' + cmpRows + '</table></div>' +
     '<div class="card"><h2>开通方式（微信付款领激活码）</h2>' +
       '<div class="pay-grid">' +
         '<div><div class="qr-box"><div id="payQrWrap"><img src="' + esc(info.payQr || '/pay/pay_qr.png') + '" alt="微信收款码" onerror="this.style.display=\'none\';document.getElementById(\'payMiss\').style.display=\'block\'"><div class="qr-miss" id="payMiss" style="display:none">收款码暂未上传<br>请将收款码图片放到 public/pay/pay_qr.png</div></div></div>' +
-        contactLine +
+        contactLine + contactQrHtml +
         '<p class="sub" style="margin:4px 0">① 微信扫码支付 <b>' + esc(info.price || '29 元 / 180 天') + '</b>（可备注“地球密码”）<br>② 添加老师微信发送付款截图，领取你的专属激活码<br>③ 在右侧输入激活码，立即开通云端进度保存</p></div>' +
-        '<div><div class="field"><label>输入专业版激活码（开通 / 找回进度通用）</label><input id="codeInput" placeholder="JW-XXXX-XXXX" style="text-transform:uppercase;font-size:16px;letter-spacing:1px"></div>' +
+        '<div><div class="field"><label>输入专业版激活码（开通 / 找回进度通用）</label><input id="codeInput" placeholder="JW-XXXX-XXXX-XXXX" style="text-transform:uppercase;font-size:16px;letter-spacing:1px"></div>' +
         '<div class="err-msg" id="codeErr"></div>' +
         '<button class="btn" id="redeemBtn" style="width:100%">开通 / 找回专业版</button>' +
         '<p class="sub" style="margin-top:12px">• <b>第一次输入</b>：开通新的专业版档案，有效期开始计算，<b>本次尚未保存的做题进度也会一并带入云端</b>。<br>• <b>以后再次输入</b>：无论在电脑还是手机，直接恢复该激活码对应的云端进度。<br>• 请妥善保存激活码，它就是你的进度钥匙。</p></div>' +
