@@ -15,7 +15,7 @@
 ```bash
 node --check server.js
 node --check public/app.js
-npm test                               # 72 项验收必须全部 PASS
+npm test                               # 98 项验收必须全部 PASS
 ```
 
 ## 提交流程
