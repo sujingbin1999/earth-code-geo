@@ -648,6 +648,20 @@ async function handleApi(req, res, p, u) {
       });
       return json(res, 200, { ok: true, total: list.length, list });
     }
+    if (b.action === 'delete') {
+      const code = String(b.code || '').trim().toUpperCase();
+      if (!code) return json(res, 400, { ok: false, error: '缺少激活码' });
+      const codes = loadCodes();
+      if (!codes[code]) return json(res, 404, { ok: false, error: '激活码不存在' });
+      const usedBy = codes[code].usedBy;
+      delete codes[code];
+      saveCodes(codes);
+      if (usedBy) {
+        const users = loadUsers().filter((x) => x.id !== usedBy);
+        saveUsers(users);
+      }
+      return json(res, 200, { ok: true, code, total: Object.keys(codes).length });
+    }
     if (b.action === 'export') {
       const codes = loadCodes();
       const users = loadUsers();
