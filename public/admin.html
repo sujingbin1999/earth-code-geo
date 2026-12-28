@@ -39,16 +39,16 @@
 <body>
 <div class="wrap">
   <h1>地球密码 · 教师后台</h1>
-  <p class="sub">管理专业版激活码，查看专业版学员的学习过程记录与分析。需要部署时设置的管理密钥（ADMIN_KEY）。</p>
+  <p class="sub">管理专业版激活码，查看专业版学员的学习过程记录与分析。需要输入发码密码（管理密钥）。</p>
 
   <div class="card" id="loginCard">
-    <h2>输入管理密钥</h2>
+    <h2>输入发码密码</h2>
     <div class="row">
-      <div style="flex:1;min-width:220px"><label>管理密钥</label><input id="iKey" type="password" placeholder="部署时设置的环境变量 ADMIN_KEY" style="width:100%"></div>
+      <div style="flex:1;min-width:220px"><label>发码密码</label><input id="iKey" type="password" placeholder="请输入发码密码" style="width:100%"></div>
       <button id="btnIn">进入后台</button>
     </div>
     <div class="err" id="loginErr"></div>
-    <p class="mini" style="margin:6px 0 0">管理密钥只保存在本机浏览器会话中，关闭标签页即失效；请不要在公共电脑上使用。</p>
+    <p class="mini" style="margin:6px 0 0">发码密码只保存在本机浏览器会话中，关闭标签页即失效；请不要在公共电脑上使用。</p>
   </div>
 
   <div id="app" class="hide">
@@ -142,7 +142,7 @@ function boot() {
 }
 $('#btnIn').onclick = function () {
   KEY = $('#iKey').value.trim();
-  if (!KEY) { $('#loginErr').textContent = '请输入管理密钥'; return; }
+  if (!KEY) { $('#loginErr').textContent = '请输入发码密码'; return; }
   $('#loginErr').textContent = '验证中…';
   call({ action: 'list' }).then(function () {
     try { sessionStorage.setItem('JW_ADMIN_KEY', KEY); } catch (e) {}
