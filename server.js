@@ -1044,6 +1044,7 @@ function serveStatic(req, res, p) {
   try { rel = decodeURIComponent(p); } catch { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('bad request'); }
   if (rel === '/') rel = '/index.html';
   if (rel === '/admin' || rel === '/admin/') rel = '/admin.html';
+  if (rel === '/pro' || rel === '/pro_admin' || rel === '/pro_admin/') rel = '/pro_admin.html';
   const file = path.resolve(PUBLIC, '.' + rel);
   if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('forbidden'); }
   const sendIndex = () => {
